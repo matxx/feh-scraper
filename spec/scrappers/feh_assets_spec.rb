@@ -206,8 +206,8 @@ RSpec.describe Scrappers::FehAssets do
       'USEN/Message/Data',
       [{
         key: 'MSID_H_剣',
-        value: "Grants the following effects to unit:\n  - Grants Atk/Spd/\n    Def/Res+5. (Does not stack.)\n" \
-               "  - Inflicts Atk-X on foe (X = count, max 4)\n- foe's count.",
+        value: "Grants the following effects to unit:\n  - Grants Atk/Spd/\n    Def/Res+5. (Does not stack.)\n  " \
+               "- Inflicts Atk-X on foe (X = count, max 4)\n- foe's count.",
       }],
     )
     feh_assets.scrap_everything
