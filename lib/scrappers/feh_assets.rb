@@ -78,14 +78,14 @@ module Scrappers
     STYLE_FRAME_LINE_BREAK = /\n(?=――)|(?<=――)\n/
     # the line break (& the indentation) before the item of a list, which follows the introduction or another item
     # (not a wrapped subtraction, ex: "(X = 16,\n- foe's max Special cooldown count value × 2")
-    LIST_ITEM_LINE_BREAK = /(?<=[:.])\n *(?=- )/
+    LIST_ITEM_LINE_BREAK = /(?<=[:.]|\.\))\n *(?=- )/
     # the line break between the last item of a list and the note about the whole list
     # (ex: "- Foe initiates combat.\n(Once per combat)")
     LIST_NOTE_LINE_BREAK = /(<br>- .*\.)\n(?=\()/m
     # the game does not put spaces around the keywords (ex: "grants【Dodge】to unit"): a line wrapped there needs none
     KEYWORD_LINE_BREAK = /\n *(?=【)|(?<=】)\n */
     # a line wrapped inside a list of stats (ex: "Atk/Spd/Def/\nRes+5")
-    SLASH_LINE_BREAK = %r{(?<=/)\n}
+    SLASH_LINE_BREAK = %r{(?<=/)\n *}
 
     ELEMENTS = [nil, 'Fire', 'Water', 'Wind', 'Earth', 'Light', 'Dark', 'Astra', 'Anima'].freeze
     MYTHIC_ELEMENTS = ['Light', 'Dark', 'Astra', 'Anima'].freeze

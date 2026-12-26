@@ -200,4 +200,21 @@ RSpec.describe Scrappers::FehAssets do
       "Grants bonus to unit's Atk/Spd/Def/Res during combat (min 1, max 2).<br>(For 1 turn.)",
     )
   end
+
+  it 'handles the notes & the wrapped stats inside the items of a list in the descriptions' do
+    write(
+      'USEN/Message/Data',
+      [{
+        key: 'MSID_H_剣',
+        value: "Grants the following effects to unit:\n  - Grants Atk/Spd/\n    Def/Res+5. (Does not stack.)\n" \
+               "  - Inflicts Atk-X on foe (X = count, max 4)\n- foe's count.",
+      }],
+    )
+    feh_assets.scrap_everything
+
+    expect(feh_assets.all_skills.first['Description']).to eq(
+      'Grants the following effects to unit:<br>- Grants Atk/Spd/Def/Res+5. (Does not stack.)' \
+      "<br>- Inflicts Atk-X on foe (X = count, max 4) - foe's count.",
+    )
+  end
 end
