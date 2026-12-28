@@ -17,11 +17,11 @@ require 'scrappers/dataset/skills/weapons'
 
 module Scrappers
   class Dataset < Base
-    # a skill is a hash with :id (TagID), :wikiname & :category, plus the data from the `fill_*` methods
+    # a skill is a hash with :id, :tag_id, :wikiname & :category, plus the data from the `fill_*` methods
     # (the data from feh-assets-json being retrieved with `asset_skill`)
     #
     # the sacred seals are skills too (category "sacredseal", ID prefixed with "S"), but they
-    # are kept apart (`all_seals`) since a seal can have the same WikiName as a skill
+    # are kept apart (`all_seals`) since a seal can have the same TagID as a skill
     class Skills < Collection
       include Scrappers::Dataset::Skills::Availabilities
       include Scrappers::Dataset::Skills::Exports
@@ -34,29 +34,26 @@ module Scrappers
 
       attr_reader(
         :all_skills,
-        :all_skills_by_wikiname,
         :all_skills_by_tag_id,
 
         :all_seals,
-        :all_seals_by_wikiname,
+        :all_seals_by_tag_id,
       )
 
       def initialize(*)
         super
 
         @all_skills = []
-        @all_skills_by_wikiname = {}
         @all_skills_by_tag_id = {}
         @all_seals = []
-        @all_seals_by_wikiname = {}
+        @all_seals_by_tag_id = {}
       end
 
       def build
         f_seals, f_skills = feh_assets.all_skills.partition { |f_skill| f_skill['Scategory'] == SKILL_CAT_SACRED_SEAL }
 
         @all_skills = f_skills.map { |f_skill| new_skill(f_skill) }
-        @all_skills_by_wikiname = all_skills.index_by { |skill| skill[:wikiname] }
-        @all_skills_by_tag_id = all_skills.index_by { |skill| skill[:id] }
+        @all_skills_by_tag_id = all_skills.index_by { |skill| skill[:tag_id] }
 
         add_seals(f_skills, f_seals)
 
@@ -64,14 +61,7 @@ module Scrappers
       end
 
       def asset_skill(skill)
-        feh_assets.all_skills_by_wikiname[skill[:wikiname]]
-      end
-
-      # handling disambiguations (ex: Atlas, Kvasir, Naga, Thief, Seiðr)
-      def get_skill_from_wikiname(name)
-        skill   = all_skills_by_wikiname[name]
-        skill ||= all_skills_by_wikiname["#{name} weapon"]
-        skill
+        feh_assets.all_skills_by_tag_id[skill[:tag_id]]
       end
 
       def seal?(skill)
@@ -86,15 +76,9 @@ module Scrappers
         return false if skill[:category] == SKILL_CAT_CAPTAIN
         # do not export enemy only skills
         return false if f_skill['Properties']&.include?('enemy_only')
-        # do not export enemy only skills (part 2)
-        # some skills from ennemies OCs (ex: "Bitter Winter") can appear
-        # as long as the OC is not yet released as playable unit
-        return false if skill[:owner_details]&.all? { |desc| desc['WikiName'].include?('ENEMY') }
         # do not export character-specific skills of enemies & Kiran (not in the units of feh-assets-json)
         # (the refines are always flagged as "Exclusive")
         return false if f_skill['Exclusive'] == '1' && f_skill['RefinePath'].blank? && skill[:owner_details].nil?
-        # do not export Kiran's weapons
-        return false if skill[:owner_details]&.all? { |desc| desc['WikiName'].include?('Kiran') }
         # only export refines with effect
         return false unless [nil, '', 'skill1', 'skill2'].include?(f_skill['RefinePath'])
 
@@ -131,6 +115,7 @@ module Scrappers
         {
           # make sure that seals have a different ID than skills
           id: category == SKILL_CAT_SACRED_SEAL ? "S#{f_skill['TagID']}" : f_skill['TagID'],
+          tag_id: f_skill['TagID'],
           wikiname: f_skill['WikiName'],
           category:,
         }
@@ -140,28 +125,22 @@ module Scrappers
       # - the seals not available as skills (in the "Skills" table, with the category "sacredseal")
       # - the seals available as skills (only listed in the "SacredSealCosts" table)
       def add_seals(f_skills, f_seals)
-        f_seals_by_name = f_seals.index_by { |f_seal| f_seal['Name'] }
-        f_skills_by_name =
-          f_skills
-          .reject { |f_skill| f_skill['RefinePath'].present? }
-          .index_by { |f_skill| f_skill['Name'] }
+        f_seals_by_tag_id = f_seals.index_by { |f_seal| f_seal['TagID'] }
+        f_skills_by_tag_id = f_skills.index_by { |f_skill| f_skill['TagID'] }
 
         f_seals_from_costs = feh_assets.all_sacred_seal_costs.filter_map do |row|
-          name = row['Skill']
-          next if f_seals_by_name[name]
+          tag_id = row['TagID']
+          next if f_seals_by_tag_id[tag_id]
 
-          f_skill = f_skills_by_name[name]
-          errors[:sacred_seal_not_found] << name if f_skill.nil?
+          f_skill = f_skills_by_tag_id[tag_id]
+          errors[:sacred_seal_not_found] << tag_id if f_skill.nil?
           f_skill
         end
 
         @all_seals = (f_seals + f_seals_from_costs).map do |f_seal|
           new_skill(f_seal, category: SKILL_CAT_SACRED_SEAL)
         end
-        @all_seals_by_wikiname = all_seals.index_by { |seal| seal[:wikiname] }
-
-        seals_with_same_wikiname = all_seals.group_by { |seal| seal[:wikiname] }.select { |_, v| v.size > 1 }
-        errors[:seals_with_same_wikiname] = seals_with_same_wikiname.keys if seals_with_same_wikiname.any?
+        @all_seals_by_tag_id = all_seals.index_by { |seal| seal[:tag_id] }
 
         nil
       end

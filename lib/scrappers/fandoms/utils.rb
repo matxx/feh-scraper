@@ -40,12 +40,6 @@ module Scrappers
       def unit_pagename_to_wikiname(str)
         pagename_to_wikiname(str)
       end
-
-      # https://feheroes.fandom.com/wiki/Template:SkillWikiName?action=edit
-      def skill_pagename_to_wikiname(str)
-        # "+" must be replaced before `pagename_to_wikiname` strips it
-        pagename_to_wikiname(str.gsub('+', ' Plus'))
-      end
     end
   end
 end

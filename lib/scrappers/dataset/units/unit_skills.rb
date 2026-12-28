@@ -49,14 +49,14 @@ module Scrappers
 
         def fill_units_with_skills
           all_units.each do |unit|
-            unit[:all_unit_skills] = feh_assets.all_unit_skills_by_unit_wikiname[unit[:wikiname]].dup
+            unit[:all_unit_skills] = feh_assets.all_unit_skills_by_unit_tag_id[unit[:id]].dup
             if unit[:all_unit_skills].nil?
               errors[:units_without_skills] << unit[:wikiname] unless asset_unit(unit)['Properties']&.include?('enemy')
               next
             end
 
             unit[:all_unit_skills].reject! do |unit_skill|
-              skill = skills.get_skill_from_wikiname(unit_skill['skill'])
+              skill = skills.all_skills_by_tag_id[unit_skill['SkillTagID']]
               next false if skill
 
               errors[:missing_skill] << unit_skill
@@ -66,13 +66,13 @@ module Scrappers
             unit[:all_unit_skills].sort_by! { |unit_skill| unit_skill['skillPos'].to_i }
 
             unit[:skills_by_slot] = unit[:all_unit_skills].group_by do |unit_skill|
-              skill = skills.get_skill_from_wikiname(unit_skill['skill'])
+              skill = skills.all_skills_by_tag_id[unit_skill['SkillTagID']]
               wiki_slot = skill[:category]
               SKILL_BY_SLOT_BY_WIKI_SLOT[wiki_slot] || wiki_slot
             end
             unit[:original_skills_max_sp_by_slot] = unit[:skills_by_slot].transform_values do |unit_skills|
               unit_skills.map do |unit_skill|
-                skill = skills.get_skill_from_wikiname(unit_skill['skill'])
+                skill = skills.all_skills_by_tag_id[unit_skill['SkillTagID']]
                 skills.asset_skill(skill)['SP'].to_i
               end.max
             end

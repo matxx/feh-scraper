@@ -9,33 +9,23 @@ module Scrappers
         # must be launched after `fill_skills_with_base_id` & `Units#fill_units_with_availabilities`
         def fill_skills_with_availabilities
           all_skills.each do |skill|
-            f_skill = asset_skill(skill)
-            skill[:owner_details]   = feh_assets.all_unit_skills_by_skill_name[skill[:wikiname]]
-            skill[:owner_details] ||=
-              feh_assets.all_unit_skills_by_skill_name[fandom.skill_pagename_to_wikiname(f_skill['Name'])]
-            # refines of weapons with a suffix in their WikiName
-            # ex: "Laevatein weapon SKILL1" => "Laevatein weapon", "Missiletainn sword SKILL1" => "Missiletainn sword"
-            if skill[:owner_details].nil? && skill[:base_id]
-              base_wikiname = all_skills_by_tag_id[skill[:base_id]]&.dig(:wikiname)
-              skill[:owner_details] = feh_assets.all_unit_skills_by_skill_name[base_wikiname] if base_wikiname
-            end
+            # the owners of a refine are the ones of its base weapon
+            skill[:owner_details] = feh_assets.all_unit_skills_by_skill_tag_id[skill[:base_id] || skill[:tag_id]]
             skill[:is_in] = hash_for_is_in
             skill[:owner_lowest_rarity_when_obtained] = hash_for_lowest_rarity
             skill[:owner_lowest_rarity_for_inheritance] = hash_for_lowest_rarity
             skill[:divine_codes] = Hash.new { |h, k| h[k] = [] }
-          end
 
-          all_skills_by_wikiname.each_value do |skill|
             next if skill[:owner_details].nil?
 
-            missings = skill[:owner_details].select { |x| units.all_units_by_wikiname[x['WikiName']].nil? }
-            next (errors[:missing_owner_wikinames] << missings.map { |x| x['WikiName'] }) if missings.any?
+            missings = skill[:owner_details].select { |x| units.all_units_by_id[x['UnitTagID']].nil? }
+            next (errors[:missing_owners] << missings.map { |x| x['UnitTagID'] }) if missings.any?
 
             normal_divine_codes  = []
             limited_divine_codes = []
 
             skill[:owner_details].each do |owner_detail|
-              unit = units.all_units_by_wikiname[owner_detail['WikiName']]
+              unit = units.all_units_by_id[owner_detail['UnitTagID']]
 
               normal_divine_codes  += unit[:divine_codes][:normal]  if unit[:is_in][:normal_divine_codes]
               limited_divine_codes += unit[:divine_codes][:limited] if unit[:is_in][:limited_divine_codes]

@@ -13,7 +13,7 @@ RSpec.describe Scrappers::Dataset::Units do
       all_units: [{ 'TagID' => 'PID_A', 'WikiName' => 'Ann Hero', 'Page' => 'Ann: Hero', 'IntID' => '1' }],
       all_unit_stats: [
         {
-          'WikiName' => 'Ann Hero', 'BVID' => 83,
+          'TagID' => 'PID_A', 'BVID' => 83,
           'Lv1HP5' => '22', 'Lv1Atk5' => '10', 'Lv1Spd5' => '14', 'Lv1Def5' => '13', 'Lv1Res5' => '3',
           'HPGR3' => '65', 'AtkGR3' => '90', 'SpdGR3' => '75', 'DefGR3' => '80', 'ResGR3' => '35',
         },

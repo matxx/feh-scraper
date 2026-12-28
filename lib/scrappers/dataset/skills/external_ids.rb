@@ -36,7 +36,6 @@ module Scrappers
             name = asset_skill(skill)['Name']
             next if GAME8_MISSING_SKILL_NAMES.include?(name) # TODO: need update
             next if name.include?('Falchion')
-            next if skill[:owner_details]&.all? { |desc| desc['WikiName'].include?('ENEMY') }
 
             id = skill[:base_id] || skill[:id]
             a_skill = game8_ratings.all_skills_by_id[id]

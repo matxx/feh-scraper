@@ -22,8 +22,8 @@ RSpec.describe Scrappers::Dataset::Skills do
       feh_assets: instance_double(
         Scrappers::FehAssets,
         all_skills: [f_skill],
-        all_skills_by_wikiname: { 'Fury 1' => f_skill },
-        all_sacred_seal_costs: [{ 'Skill' => 'Fury 1' }],
+        all_skills_by_tag_id: { 'SID_A' => f_skill },
+        all_sacred_seal_costs: [{ 'TagID' => 'SID_A' }],
         all_duo_heroes: [],
         all_harmonized_heroes: [],
         all_emblem_heroes: [],

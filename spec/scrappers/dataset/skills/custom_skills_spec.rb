@@ -5,13 +5,13 @@ require 'scrappers/dataset'
 RSpec.describe Scrappers::Dataset::Skills do
   subject(:skills) { described_class.new(dataset) }
 
-  let(:hero) { { 'Page' => 'Unknown: Hero' } }
+  let(:hero) { { 'TagID' => 'PID_A' } }
   let(:errors) { Hash.new { |h, k| h[k] = [] } }
   let(:dataset) do
     instance_double(
       Scrappers::Dataset,
       errors:,
-      units: instance_double(Scrappers::Dataset::Units, all_units_by_pagename: {}),
+      units: instance_double(Scrappers::Dataset::Units, all_units_by_id: {}),
       feh_assets: instance_double(
         Scrappers::FehAssets,
         all_duo_heroes: [hero],
@@ -29,7 +29,7 @@ RSpec.describe Scrappers::Dataset::Skills do
 
         ['duo', 'harmonized', 'emblem'].each do |category|
           key = [category, 'skill_without_owner', suffix].compact.join('_').to_sym
-          expect(errors[key]).to eq(['Unknown: Hero'])
+          expect(errors[key]).to eq(['PID_A'])
         end
       end
     end

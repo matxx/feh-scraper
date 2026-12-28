@@ -7,7 +7,7 @@ RSpec.describe Scrappers::Dataset::Skills do
 
   let(:errors) { Hash.new { |h, k| h[k] = [] } }
   let(:dataset) { instance_double(Scrappers::Dataset, errors:, feh_assets:, units:, updates:) }
-  let(:units) { instance_double(Scrappers::Dataset::Units, unit_from_update: { wikiname: 'Ann Hero' }) }
+  let(:units) { instance_double(Scrappers::Dataset::Units, unit_from_update: { id: 'PID_A' }) }
   let(:updates) { instance_double(Scrappers::Updates, all_updates: [update]) }
   let(:update) { { 'version' => '5.0', 'date' => '2020-12-08', 'refines' => [refine] } }
   let(:refine) { { 'unit' => 'Ann: Hero', 'weapon' => 'Sword' } }
@@ -16,13 +16,13 @@ RSpec.describe Scrappers::Dataset::Skills do
       { 'WikiName' => 'Sword', 'Name' => 'Sword', 'TagID' => 'SID_鉄の剣', 'Scategory' => 'weapon' },
       {
         'WikiName' => 'Sword SKILL1', 'Name' => 'Sword', 'TagID' => 'SID_鉄の剣_一', 'Scategory' => 'weapon',
-        'RefinePath' => 'skill1',
+        'RefineBase' => 'SID_鉄の剣', 'RefinePath' => 'skill1',
       },
     ]
     instance_double(
       Scrappers::FehAssets,
-      all_skills: rows, all_skills_by_wikiname: rows.index_by { |x| x['WikiName'] }, all_sacred_seal_costs: [],
-      all_unit_skills_by_unit_wikiname: { 'Ann Hero' => [{ 'skill' => 'Sword' }] },
+      all_skills: rows, all_skills_by_tag_id: rows.index_by { |x| x['TagID'] }, all_sacred_seal_costs: [],
+      all_unit_skills_by_unit_tag_id: { 'PID_A' => [{ 'SkillTagID' => 'SID_鉄の剣' }] },
     )
   end
   let(:dated) { { release_date: '2020-12-08', version: '5.0', release_date_verified: 'manually' } }
@@ -36,16 +36,16 @@ RSpec.describe Scrappers::Dataset::Skills do
     it 'only gives the date of the update to the refines of a refined weapon' do
       skills.fill_skills_with_updates
 
-      expect(skills.all_skills_by_wikiname['Sword SKILL1']).to include(dated)
-      expect(skills.all_skills_by_wikiname['Sword']).not_to include(:release_date, :release_date_verified)
+      expect(skills.all_skills_by_tag_id['SID_鉄の剣_一']).to include(dated)
+      expect(skills.all_skills_by_tag_id['SID_鉄の剣']).not_to include(:release_date, :release_date_verified)
     end
 
     it 'gives the date of the update to a new weapon & its refines' do
       refine['new'] = true
       skills.fill_skills_with_updates
 
-      expect(skills.all_skills_by_wikiname['Sword SKILL1']).to include(dated)
-      expect(skills.all_skills_by_wikiname['Sword']).to include(dated)
+      expect(skills.all_skills_by_tag_id['SID_鉄の剣_一']).to include(dated)
+      expect(skills.all_skills_by_tag_id['SID_鉄の剣']).to include(dated)
     end
 
     context 'with an inheritable skill' do
@@ -55,15 +55,15 @@ RSpec.describe Scrappers::Dataset::Skills do
       it 'only gives the date of the update to the refines of a refined weapon' do
         skills.fill_skills_with_updates
 
-        expect(skills.all_skills_by_wikiname['Sword SKILL1']).to include(dated)
-        expect(skills.all_skills_by_wikiname['Sword']).not_to include(:release_date)
+        expect(skills.all_skills_by_tag_id['SID_鉄の剣_一']).to include(dated)
+        expect(skills.all_skills_by_tag_id['SID_鉄の剣']).not_to include(:release_date)
       end
 
       it 'gives the date of the update to a new skill & its refines' do
         row['new'] = true
         skills.fill_skills_with_updates
 
-        expect(skills.all_skills_by_wikiname.values).to all(include(dated))
+        expect(skills.all_skills).to all(include(dated))
       end
 
       it 'records the skills not found' do

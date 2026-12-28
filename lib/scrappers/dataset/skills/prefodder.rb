@@ -30,7 +30,7 @@ module Scrappers
         ].freeze
 
         def fill_skills_with_prefodder
-          skills_min_tier = all_skills.select { |skill| skill[:downgrades_wikinames].nil? }
+          skills_min_tier = all_skills.select { |skill| skill[:downgrade_tag_ids].nil? }
           logger.debug "- fill_skills_with_prefodder : #{skills_min_tier.size}"
           rec_compute_skills_fodder(skills_min_tier)
         end
@@ -45,18 +45,18 @@ module Scrappers
             logger.debug "--> skill : #{skill[:wikiname]}"
             skill[:prefodder_one_mode] = {}
 
-            if skill[:upgrades_wikinames]
-              next_tier_skills += skill[:upgrades_wikinames].map do |name|
-                upgrade = all_skills_by_wikiname[name]
-                next (errors[:units_fodder_without_upgrade] << [skill[:wikiname], name]) if upgrade.nil?
+            if skill[:upgrade_tag_ids]
+              next_tier_skills += skill[:upgrade_tag_ids].map do |tag_id|
+                upgrade = all_skills_by_tag_id[tag_id]
+                next (errors[:units_fodder_without_upgrade] << [skill[:wikiname], tag_id]) if upgrade.nil?
 
                 upgrade
               end.compact
             end
-            if skill[:downgrades_wikinames]
-              downgrades = skill[:downgrades_wikinames].map do |name|
-                downgrade = all_skills_by_wikiname[name]
-                next (errors[:units_fodder_without_downgrade] << [skill[:wikiname], name]) if downgrade.nil?
+            if skill[:downgrade_tag_ids]
+              downgrades = skill[:downgrade_tag_ids].map do |tag_id|
+                downgrade = all_skills_by_tag_id[tag_id]
+                next (errors[:units_fodder_without_downgrade] << [skill[:wikiname], tag_id]) if downgrade.nil?
 
                 downgrade
               end.compact

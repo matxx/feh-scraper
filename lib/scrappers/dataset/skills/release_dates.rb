@@ -59,7 +59,7 @@ module Scrappers
             next if first.nil?
 
             # the skill came with a remix of its first owner (listed, or lower tier, cf. `FehAssets::Units`)
-            unit = units.all_units_by_wikiname[first['WikiName']]
+            unit = units.all_units_by_id[first['UnitTagID']]
             update = updates.remix_update(units.unit_full_name(unit), first['additionDate']) if unit
             fill_skill_with_update(skill, update) if update
           end
@@ -75,8 +75,8 @@ module Scrappers
         # or the only weapon with this name (ex: weapons obtained by evolution, like "Blazing Durandal")
         def weapon_from_update(unit, name, update)
           weapon =
-            (feh_assets.all_unit_skills_by_unit_wikiname[unit[:wikiname]] || [])
-            .filter_map { |unit_skill| get_skill_from_wikiname(unit_skill['skill']) }
+            (feh_assets.all_unit_skills_by_unit_tag_id[unit[:id]] || [])
+            .filter_map { |unit_skill| all_skills_by_tag_id[unit_skill['SkillTagID']] }
             .find { |skill| asset_skill(skill)['Name'] == name }
           weapon ||= all_skills.find do |skill|
             skill[:category] == SKILL_CAT_WEAPON && skill[:base_id].nil? && asset_skill(skill)['Name'] == name
