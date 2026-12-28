@@ -138,7 +138,7 @@ module Scrappers
         end
 
         gender = sanitize_gender(f_unit['Gender'])
-        constants[:units_genders] << gender
+        constants[:units_genders] << gender if gender
 
         games = (f_unit['Origin'] || '').split(',')
         constants[:games] += games

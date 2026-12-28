@@ -33,11 +33,12 @@ module Scrappers
 
       # the TagID can differ between the wiki & the game (ex: "PID_シャロン22025味方" vs "PID_シャロン2味方"),
       # the IntID is then used
-      def fandom_unit(tag, int_id)
+      def fandom_unit(person)
+        tag = person['id_tag']
         unit = fandom.all_units_by_tag_id[tag]
         return unit if unit
 
-        unit = fandom.all_units_by_int_id[int_id.to_s]
+        unit = fandom.all_units_by_int_id[person['id_num'].to_s]
         return if unit.nil?
 
         list = errors[:units_with_different_tag_id_on_wiki]
@@ -46,15 +47,15 @@ module Scrappers
       end
 
       def wiki_unit_of(person)
-        fandom_unit(person['id_tag'], person['id_num'])
+        fandom_unit(person) || game_unit(person)
       end
 
-      # the units known by the wiki (not released yet / enemies are ignored)
+      # all the units of the game (cf. `UnitsNotOnWiki`), except the placeholder "PID_無し"
       def persons
         @persons ||=
           persons_by_tag
           .values
-          .select { |person| wiki_unit_of(person) }
+          .select { |person| person['id_num'].positive? }
           .sort_by { |person| person_sort_key(person) }
       end
 
@@ -84,11 +85,17 @@ module Scrappers
             'WeaponType' => WEAPON_TYPES[person['weapon_type']],
             'MoveType' => MOVE_TYPES[person['move_type']],
             'ReleaseDate' => w['ReleaseDate'],
+            'Version' => unit_version(person),
             'Book' => unit_book(person),
+            'FaceFolder' => person['face_folder'],
             'MaxDragonflowers' => person['dragonflowers']['max_count'],
             'Properties' => unit_properties(person, w).join(','),
           }
         end
+      end
+
+      def unit_version(person)
+        person['version_num'].divmod(100).join('.')
       end
 
       # `version_num` : major x 100 + minor (ex: 1100 for 11.0), a book starts with each major version

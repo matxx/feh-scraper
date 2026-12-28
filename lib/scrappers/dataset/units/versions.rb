@@ -11,6 +11,8 @@ module Scrappers
             f_unit = asset_unit(unit)
             if f_unit['ReleaseDate'].blank?
               errors[:units_without_release_date] << unit[:wikiname] unless f_unit['Properties']&.include?('enemy')
+              # feh-peeler needs a version
+              unit[:version] = f_unit['Version']
               next
             end
 
@@ -30,7 +32,7 @@ module Scrappers
           return if pages.all_versions.empty?
 
           all_units.each do |unit|
-            next if unit[:version].nil?
+            next if unit[:version].nil? || unit[:release_date].nil?
             next if pages.all_versions.last[:date] > unit[:release_date]
 
             v = pages.all_versions.find { |version| version[:date] <= unit[:release_date] }

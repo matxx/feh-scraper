@@ -6,7 +6,7 @@ module Scrappers
     module Skills
       private
 
-      # the skills known by the wiki, or learnt by a unit known by the wiki, and their refines
+      # the skills known by the wiki, or learnt by a unit, and their refines
       def skills
         @skills ||= begin
           tags = persons.flat_map { |person| person['skills'].flatten.compact }.to_set

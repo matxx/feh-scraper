@@ -85,6 +85,61 @@ RSpec.describe Scrappers::FehAssets do
     )
   end
 
+  describe 'units unknown to the wiki' do
+    let(:new_unit) do
+      person.merge(
+        'id_tag' => 'PID_B', 'id_num' => 2, 'face_folder' => 'ch51_13_Bea_F_NewYear26', 'legendary' => nil,
+        'timestamp' => '2027-02-01T07:00:00Z',
+      )
+    end
+    let(:new_duo) do
+      person.merge(
+        'id_tag' => 'PID_C', 'id_num' => 3, 'face_folder' => 'ch51_14_Cat_FM_Pair', 'timestamp' => nil,
+        'legendary' => { 'kind' => 2, 'bst' => 225 },
+      )
+    end
+    let(:rows) { feh_assets.all_units.index_by { |unit| unit['TagID'] } }
+
+    def write_update(name, persons)
+      File.write(File.join(@dir, "files/assets/Common/SRPG/Person/#{name}.json"), persons.to_json)
+    end
+
+    before do
+      messages = {
+        'MPID_A' => 'Ann', 'MPID_HONOR_A' => 'Hero', 'MPID_B' => 'Béa', 'MPID_HONOR_B' => 'Sun’s Dawn',
+        'MPID_C' => 'Cat', 'MPID_HONOR_C' => 'Two/Moons',
+      }
+      write('USEN/Message/Data', messages.map { |key, value| { key:, value: } })
+      allow(fandom).to receive(:unit_pagename_to_wikiname) { |page| page.delete(":'/") }
+    end
+
+    it 'deduces the fields of the wiki from the assets' do
+      write_update('v1100d', [new_unit, new_duo])
+      feh_assets.scrap_everything
+
+      expect(rows.keys).to contain_exactly('PID_A', 'PID_B', 'PID_C')
+      expect(rows['PID_B']).to include(
+        'Page' => "Béa: Sun's Dawn", 'WikiName' => 'Béa Suns Dawn', 'Gender' => 'F', 'Origin' => 'Game',
+        'ReleaseDate' => '2027-01-01', 'Version' => '11.0',
+      )
+      expect(rows['PID_B']['Properties'].split(',')).to include('special')
+      # no `timestamp` nor year in its folder: as the other units of the update
+      expect(rows['PID_C']).to include(
+        'WikiName' => 'Cat TwoMoons', 'Gender' => 'FM', 'ReleaseDate' => '2027-01-01',
+      )
+      expect(rows['PID_C']['Properties'].split(',')).to include('special', 'duo')
+      expect(feh_assets.errors[:units_not_on_wiki]).to contain_exactly('PID_B', 'PID_C')
+    end
+
+    it 'gives no release date when the update has none' do
+      write_update('v1100d', [new_duo])
+      feh_assets.scrap_everything
+
+      expect(rows['PID_C']).to include('ReleaseDate' => nil, 'Version' => '11.0')
+      expect(rows['PID_C']['Properties'].split(',')).not_to include('special')
+    end
+  end
+
   it 'builds the skills' do
     feh_assets.scrap_everything
 

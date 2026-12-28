@@ -11,7 +11,9 @@ Extract data from the game, Fandom and Game8 and export it as JSON files.
 - `Scrappers::Fandom`: what the assets do not have
   - names of the pages (`fandom_id`) & images
   - units: gender, games (the assets merge some of them, ex: Three Houses & Three Hopes), release date, and the
-    `brave`, `fallen`, `ghb`, `tempest` & `special` properties
+    `brave`, `fallen`, `ghb`, `tempest` & `special` properties. A unit just added to the game is exported before its
+    wiki page exists: these fields are deduced from the assets (cf. `FehAssets::UnitsNotOnWiki`), except the `brave`,
+    `fallen`, `ghb` & `tempest` properties, and its images are the ones uploaded to S3 from the game files
   - availabilities: summoning pools, banners, distributions, divine codes
   - dates of the version updates
 - `Scrappers::Game8`: ratings
