@@ -33,6 +33,7 @@ module Scrappers
         :game8_ratings,
         to: :dataset,
       )
+      delegate :version_for_date, to: :updates
 
       def initialize(dataset)
         @dataset = dataset
@@ -45,12 +46,6 @@ module Scrappers
 
       def inspect
         "<#{self.class}>"
-      end
-
-      # last version released before (or on) the given date
-      def version_for_date(date)
-        date = date.to_date
-        fandom.sorted_version_updates.find { |version| version[:release_date] <= date }&.dig(:version)
       end
     end
   end

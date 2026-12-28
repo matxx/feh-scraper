@@ -11,7 +11,6 @@ require 'scrappers/fandoms/skills'
 require 'scrappers/fandoms/summon_pool'
 require 'scrappers/fandoms/units'
 require 'scrappers/fandoms/utils'
-require 'scrappers/fandoms/version_updates'
 
 module Scrappers
   # only scraps the data from the wiki (the units & skills are built, filled & exported by `Scrappers::Dataset`)
@@ -26,7 +25,6 @@ module Scrappers
     include Scrappers::Fandoms::SummonPool
     include Scrappers::Fandoms::Units
     include Scrappers::Fandoms::Utils
-    include Scrappers::Fandoms::VersionUpdates
 
     attr_reader :client, :now, :errors, :logger
 
@@ -77,7 +75,6 @@ module Scrappers
       log_and_launch(:scrap_banner_focuses)
       log_and_launch(:scrap_summoning_events)
       log_and_launch(:scrap_distributions)
-      log_and_launch(:scrap_version_updates)
 
       # must be scrapped after units & skills
       log_and_launch(:scrap_all_images)
@@ -101,7 +98,6 @@ module Scrappers
       reset_all_distributions!
       reset_all_skills!
       reset_all_units!
-      reset_all_version_updates!
       reset_generic_summon_pool!
       reset_special_summon_pool!
     end
