@@ -84,8 +84,8 @@ module Scrappers
             # suffixes
 
             if self.class::NAMES_OF_CHARACTERS_WITH_BOTH_GENDERS.include?(f_unit['Name'])
-              name = "#{name}(M)" if f_unit['Gender'].start_with?('M')
-              name = "#{name}(F)" if f_unit['Gender'].start_with?('F')
+              name = "#{name}(M)" if f_unit['Gender']&.start_with?('M')
+              name = "#{name}(F)" if f_unit['Gender']&.start_with?('F')
             end
 
             name = "#{name}(A)" if self.class::INT_IDS_OF_ADULTS.include?(unit[:int_id])
@@ -131,8 +131,8 @@ module Scrappers
             when self.class::THEME_KIDS
               return "Y!#{name}"
             when self.class::THEME_WEDDING
-              return "Gr!#{name}" if f_unit['Gender'].start_with?('M')
-              return "Br!#{name}" if f_unit['Gender'].start_with?('F')
+              return "Gr!#{name}" if f_unit['Gender']&.start_with?('M')
+              return "Br!#{name}" if f_unit['Gender']&.start_with?('F')
 
               return "We!#{name}"
             when self.class::THEME_SUMMER

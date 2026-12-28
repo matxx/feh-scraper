@@ -5,13 +5,16 @@ require 'json'
 require 'logger'
 
 require 'active_support/core_ext/enumerable'
+require 'active_support/core_ext/date/calculations'
 require 'active_support/core_ext/object/blank'
+require 'active_support/core_ext/string/conversions'
 require 'active_support/inflector/transliterate'
 
 require 'scrappers/base'
 require 'scrappers/feh_assets/repository'
 require 'scrappers/feh_assets/skills'
 require 'scrappers/feh_assets/units'
+require 'scrappers/feh_assets/units_not_on_wiki'
 
 module Scrappers
   # Reads the game data from feh-assets-json (https://github.com/matxx/feh-assets-json, JSON dumps of the game assets)
@@ -21,14 +24,17 @@ module Scrappers
   # - the names used by the wiki (page names, WikiName, GroupName, skill icons)
   # - unit fields : gender, games (the assets merge some of them), release date, and the
   #   'brave' / 'fallen' / 'ghb' / 'tempest' / 'special' properties
-  # The units & skills unknown to the wiki are ignored (not released yet, or without wiki page).
+  # For the units unknown to the wiki (just added to the game), these fields are deduced from the assets
+  # (cf. `UnitsNotOnWiki`).
+  # The skills unknown to the wiki are ignored, except the ones of the units & their refines.
   class FehAssets < Base
     include Scrappers::FehAssets::Repository
     include Scrappers::FehAssets::Skills
     include Scrappers::FehAssets::Units
+    include Scrappers::FehAssets::UnitsNotOnWiki
 
     # the assets
-    attr_reader :persons_by_tag, :skills_by_tag, :refines, :seals, :resplendent_tags, :messages
+    attr_reader :persons_by_update, :persons_by_tag, :skills_by_tag, :refines, :seals, :resplendent_tags, :messages
 
     # the rows
     attr_reader(
@@ -185,7 +191,8 @@ module Scrappers
 
     def load_assets
       logger.warn "-- loading feh-assets-json from #{path}"
-      @persons_by_tag = load_list('Common/SRPG/Person').index_by { |x| x['id_tag'] }
+      @persons_by_update = load_files('Common/SRPG/Person')
+      @persons_by_tag = persons_by_update.flatten.index_by { |x| x['id_tag'] }
       @skills_by_tag = load_list('Common/SRPG/Skill').index_by { |x| x['id_tag'] }
       @refines = load_list('Common/SRPG/WeaponRefine')
       @seals = load_list('Common/SRPG/SkillAccessory')
@@ -245,10 +252,15 @@ module Scrappers
     end
 
     def load_list(dir)
+      load_files(dir).flatten
+    end
+
+    # content of each file (one per update)
+    def load_files(dir)
       files = Dir[File.join(path, 'files/assets', dir, '*.json')]
       raise "no file found in #{dir} (feh-assets-json: #{path})" if files.empty?
 
-      files.flat_map { |file| JSON.parse(File.read(file)) }
+      files.map { |file| JSON.parse(File.read(file)) }
     end
 
     def message(key)
