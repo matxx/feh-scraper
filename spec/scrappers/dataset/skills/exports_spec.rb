@@ -29,7 +29,7 @@ RSpec.describe Scrappers::Dataset::Skills do
     )
   end
 
-  it 'exports the icon ID of the skills & seals' do
+  it 'has the icon ID in the rows of the skills & seals' do
     skills.build
 
     expect(skills.send(:skills_rows)).to contain_exactly(
