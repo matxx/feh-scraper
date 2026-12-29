@@ -26,7 +26,6 @@ module Scrappers
       :now,
       :logger,
       :errors,
-      :constants,
 
       :units,
       :skills,
@@ -42,7 +41,7 @@ module Scrappers
       :pages,
     )
 
-    def initialize(level: Logger::ERROR, game8: {})
+    def initialize(level: Logger::INFO, game8: {})
       @now = Time.now
       @logger = Logger.new($stdout)
       logger.level = level
@@ -108,23 +107,8 @@ module Scrappers
       skills.log_and_launch(:fill_skills_with_prefodder)
 
       skills.log_and_launch(:fill_skills_with_updates)
-      units.log_and_launch(:fill_units_with_updates)
 
-      skills.log_and_launch(:fill_seals_with_genealogy)
-
-      units.log_and_launch(:fill_units_with_duo_duel_scores)
-      units.log_and_launch(:fill_units_with_chosen_duel_scores)
-      units.log_and_launch(:fill_units_with_legendary_duel_scores)
-      units.log_and_launch(:fill_units_with_skills)
-      units.log_and_launch(:fill_units_with_stats)
       units.log_and_launch(:fill_units_with_themes)
-      units.log_and_launch(:fill_units_with_versions)
-
-      skills.log_and_launch(:fill_skills_with_images)
-      skills.log_and_launch(:fill_seals_with_images)
-      units.log_and_launch(:fill_units_with_images)
-
-      units.log_and_launch(:fill_units_with_scores)
 
       game8_ratings.log_and_launch(:retrieve_game8_ratings)
 
@@ -132,7 +116,6 @@ module Scrappers
 
       units.log_and_launch(:fill_units_with_guide_ids)
       units.log_and_launch(:fill_units_with_respl_ids)
-      units.log_and_launch(:fix_units_versions)
 
       units.log_and_launch(:fill_units_with_game8_data)
       skills.log_and_launch(:fill_skills_with_game8_data)
@@ -159,9 +142,8 @@ module Scrappers
       nil
     end
 
-    # must be launched after `Units#fill_units_with_stats` (cf. `constants[:units_count]`)
     def check_counts
-      cnt1 = constants[:units_count]
+      cnt1 = units.relevant_units.size
       cnt2 = pages.all_guides.size
       errors[:mismatch_in_units_count] << { feh_assets: cnt1, page: cnt2 } unless cnt1 == cnt2
 
@@ -192,17 +174,6 @@ module Scrappers
 
     def boot
       @errors = empty_errors
-      @constants = {
-        skills_max_tier: 0,
-        skills_max_sp: 0,
-        skills_max_cd: 0,
-        skills_max_might: 0,
-        skills_max_range: 0,
-
-        units_genders: Set.new,
-        games: Set.new,
-        keywords: Set.new,
-      }
 
       @units         = Units.new(self)
       @skills        = Skills.new(self)

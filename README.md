@@ -10,24 +10,23 @@ Extract data from Fandom, Game8 and the official pages and export it as JSON fil
   [feh-assets-json](https://github.com/matxx/feh-assets-json).
   It is read from `FEH_ASSETS_JSON_PATH` if set, else from the clone next to this repo if any, else it is cloned from
   GitHub in `data/`.
-- `Scrappers::Updates`: the dates of the versions, refines & remixes, from `db/updates.json` of feh-data-builder. It is
+- `Scrappers::Updates`: the dates of the refines & remixes, from `db/updates.json` of feh-data-builder. It is
   read from the clone next to this repo if any, else from GitHub.
 - `Scrappers::Fandom`: what the assets do not have
-  - names of the pages (`fandom_id`) & images
-  - units: gender, games (the assets merge some of them, ex: Three Houses & Three Hopes), release date, and the
-    `brave`, `fallen`, `ghb`, `tempest` & `special` properties. A unit just added to the game is exported before its
-    wiki page exists: these fields are deduced from the assets (cf. `FehAssets::UnitsNotOnWiki`), except the `brave`,
-    `fallen`, `ghb` & `tempest` properties, and its images are the ones uploaded to S3 from the game files
+  - names of the pages (`fandom_id`)
+  - units: gender, release date, and the `brave`, `fallen`, `ghb`, `tempest` & `special` properties. A unit just added
+    to the game has no page yet: its release date & `special` property are deduced from the assets
+    (cf. `FehAssets::UnitsNotOnWiki`), only to compute the other files, never exported
   - availabilities: summoning pools, banners, distributions, divine codes
 - `Scrappers::Game8`: ratings
-- `Scrappers::Pages`: IDs of the official guide & FEH pass, last versions
+- `Scrappers::Pages`: IDs of the official guide & FEH pass
 
 ## Extras & links
 
 `units-extras.json` & `skills-extras.json` have the fields that only the websites know, or know better than the assets.
 They override the ones of `units.json` & `skills.json` of feh-data-builder: `false` & `null` remove a wrong guess, a
 missing field keeps it.
-The units not on the wiki yet are not there: their fields are guessed from the assets.
+The units not on the wiki yet are not there: feh-data-builder guesses their fields from the assets.
 
 `units-links.json` & `skills-links.json` have the IDs of the pages on Fandom, Game8, the official guide & FEH pass.
 They are never guessed.
@@ -36,9 +35,7 @@ They are never guessed.
 
 ### Features
 
-1. automatic updates every night (https://jasonet.co/posts/scheduled-actions/)
 1. unit tests
-1. get all images from sprites
 
 1. reverse engineer FEH exchanges ? (<https://www.reddit.com/r/FireEmblemHeroes/comments/6oqm74/network_decoding_of_feheroes_data/>)
 
@@ -54,9 +51,7 @@ They are never guessed.
 
 ## Log levels
 
-- `Logger::UNKNOWN` : not used
-- `Logger::FATAL` : not used
-- `Logger::ERROR` : logging which method is currently being run
-- `Logger::WARN` : logging details about data being fetched from websites
-- `Logger::INFO` : general information
-- `Logger::DEBUG` : technical details
+- `Logger::ERROR` : what went wrong (ex: a page which can not be extracted)
+- `Logger::WARN` : what is skipped or retried
+- `Logger::INFO` (default) : which method is currently being run, and the data being fetched
+- `Logger::DEBUG` : technical details, and what is already done

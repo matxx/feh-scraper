@@ -27,10 +27,9 @@ module Scrappers
         return if all_skills
 
         fields = [
-          # names of the page & image
+          # names of the page
           'GroupName',
           'WikiName',
-          'Icon',
           # to match the skills of feh-assets-json
           'TagID',
           'Scategory',

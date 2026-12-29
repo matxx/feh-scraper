@@ -10,7 +10,6 @@ RSpec.describe Scrappers::Dataset::Units do
     instance_double(
       Scrappers::Dataset,
       errors: Hash.new { |h, k| h[k] = [] },
-      constants: { units_genders: Set.new, games: Set.new },
       feh_assets: instance_double(
         Scrappers::FehAssets,
         all_units: f_units,
@@ -30,16 +29,14 @@ RSpec.describe Scrappers::Dataset::Units do
   def f_unit(tag, attributes)
     {
       'TagID' => tag, 'WikiName' => tag, 'Page' => "#{tag}: Hero", 'IntID' => '1', 'Name' => tag, 'Title' => 'Hero',
-      'Gender' => 'Female', 'Origin' => 'Fire Emblem Heroes', 'MoveType' => 'Infantry', 'WeaponType' => 'Red Sword',
+      'Gender' => 'Female',
     }.merge(attributes)
   end
 
   before do
     allow(dataset).to receive(:export_files) { |files| exports.merge!(files) }
-    allow(dataset.feh_assets).to receive(:all_chosen_heroes_by_tag_id).and_return({})
 
     units.build
-    units.all_units.each { |unit| unit[:is_in] = {} }
     units.all_units.first[:game8_id] = '123'
     units.all_units[2][:guide_id] = '456'
     units.fill_units_with_themes
@@ -74,5 +71,14 @@ RSpec.describe Scrappers::Dataset::Units do
         { id: 'PID_D', fandom_id: 'PID_D%3A_Hero' },
       ],
     )
+  end
+
+  it 'records the units with the same abbreviated name' do
+    f_units.last['Name'] = 'PID_A'
+    f_units.last['Properties'] = 'brave,duo'
+    units.build
+    exports['units-extras.json'].call
+
+    expect(dataset.errors[:units_with_same_abbr_name]).to eq([['D!B!PID_A', 'PID_A: Hero', 'PID_D: Hero']])
   end
 end

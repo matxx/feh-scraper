@@ -2,8 +2,6 @@
 
 require 'json'
 require 'open-uri'
-require 'active_support/core_ext/object/blank' # used by String#to_date
-require 'active_support/core_ext/string/conversions'
 
 require 'scrappers/base'
 
@@ -33,12 +31,6 @@ module Scrappers
       @remix_dates = nil
 
       nil
-    end
-
-    # last version released before (or on) the given date, or nil
-    def version_for_date(date)
-      date = date.to_date.iso8601
-      all_updates.reverse_each.find { |update| update['date'] <= date }&.fetch('version')
     end
 
     # date of the version in which a skill (not a weapon) was added to a unit by a remix, or nil

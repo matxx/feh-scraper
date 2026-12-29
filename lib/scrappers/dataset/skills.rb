@@ -11,10 +11,8 @@ require 'scrappers/dataset/skills/exports'
 require 'scrappers/dataset/skills/external_ids'
 require 'scrappers/dataset/skills/extras'
 require 'scrappers/dataset/skills/genealogy'
-require 'scrappers/dataset/skills/images'
 require 'scrappers/dataset/skills/prefodder'
 require 'scrappers/dataset/skills/release_dates'
-require 'scrappers/dataset/skills/weapons'
 
 module Scrappers
   class Dataset < Base
@@ -29,17 +27,14 @@ module Scrappers
       include Scrappers::Dataset::Skills::ExternalIds
       include Scrappers::Dataset::Skills::Extras
       include Scrappers::Dataset::Skills::Genealogy
-      include Scrappers::Dataset::Skills::Images
       include Scrappers::Dataset::Skills::Prefodder
       include Scrappers::Dataset::Skills::ReleaseDates
-      include Scrappers::Dataset::Skills::Weapons
 
       attr_reader(
         :all_skills,
         :all_skills_by_tag_id,
 
         :all_seals,
-        :all_seals_by_tag_id,
       )
 
       def initialize(*)
@@ -48,7 +43,6 @@ module Scrappers
         @all_skills = []
         @all_skills_by_tag_id = {}
         @all_seals = []
-        @all_seals_by_tag_id = {}
       end
 
       def build
@@ -142,7 +136,6 @@ module Scrappers
         @all_seals = (f_seals + f_seals_from_costs).map do |f_seal|
           new_skill(f_seal, category: SKILL_CAT_SACRED_SEAL)
         end
-        @all_seals_by_tag_id = all_seals.index_by { |seal| seal[:tag_id] }
 
         nil
       end

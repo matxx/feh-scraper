@@ -25,7 +25,7 @@ RSpec.describe Scrappers::Dataset::Skills do
       all_unit_skills_by_unit_tag_id: { 'PID_A' => [{ 'SkillTagID' => 'SID_鉄の剣' }] },
     )
   end
-  let(:dated) { { release_date: '2020-12-08', version: '5.0', release_date_verified: 'manually' } }
+  let(:dated) { { release_date: '2020-12-08' } }
 
   before do
     skills.build
@@ -37,7 +37,7 @@ RSpec.describe Scrappers::Dataset::Skills do
       skills.fill_skills_with_updates
 
       expect(skills.all_skills_by_tag_id['SID_鉄の剣_一']).to include(dated)
-      expect(skills.all_skills_by_tag_id['SID_鉄の剣']).not_to include(:release_date, :release_date_verified)
+      expect(skills.all_skills_by_tag_id['SID_鉄の剣']).not_to include(:release_date)
     end
 
     it 'gives the date of the update to a new weapon & its refines' do

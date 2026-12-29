@@ -2,7 +2,7 @@
 
 module Scrappers
   class FehAssets < Base
-    # rows of the tables about the skills: Skills, SacredSealCosts, WeaponUpgrades
+    # rows of the tables about the skills: Skills, SacredSealCosts
     module Skills
       private
 
@@ -35,23 +35,12 @@ module Scrappers
             'WikiName' => skill_wikiname(tag),
             'TagID' => tag,
             'Scategory' => category,
-            'UseRange' => skill['range'].positive? ? skill['range'].to_s : nil,
-            'Icon' => w['Icon'],
-            # position of the icon on the sprite sheets of the game ("Skill_Passive<n>.png")
-            'IconID' => skill['icon_id'],
             'RefineBase' => skill['refine_base'],
             'RefinePath' => refine_path(skill),
-            'Description' => skill_description(skill),
             'Required' => skill['prerequisites'].compact.presence,
             # the effect refines are exclusive to the units of the base weapon
             'Exclusive' => skill['exclusive'] || effect_refine?(skill) ? '1' : '0',
-            'SP' => skill['sp_cost'].to_s,
-            'CanUseMove' => names_from_mask(skill['mov_equip'], MOVE_TYPES).join(', '),
-            'CanUseWeapon' => names_from_mask(skill['wep_equip'], WEAPON_TYPES).join(', '),
-            'Might' => category == 'weapon' ? skill['might'].to_s : nil,
-            'Cooldown' => category == 'special' ? skill['cooldown_count'].to_s : nil,
-            'WeaponEffectiveness' => skill_effectiveness(skill).join(',').presence,
-            'Properties' => skill_properties(skill).join(',').presence,
+            'Properties' => ('enemy_only' if skill['enemy_only']),
             # (a refine is on the page of its base weapon)
             'OnWiki' => [tag, skill['refine_base']].any? { |t| fandom.all_skills_by_tag_id.key?(t) },
           }
@@ -96,61 +85,11 @@ module Scrappers
         message(skill['name_id']) || tag
       end
 
-      def skill_description(skill)
-        desc = description(skill['desc_id'])
-        effect = skills_by_tag[skill['refine_id']] if skill['refine_id']
-        return desc if effect.nil?
-
-        [desc, description(effect['desc_id'])].compact.join('<br><br>')
-      end
-
-      def skill_effectiveness(skill)
-        return ['all'] if skill['ability_id'] == ABILITY_EFFECTIVE_AGAINST_ALL
-
-        moves = names_from_mask(skill['mov_effective'], MOVE_TYPES).map(&:downcase)
-        left = skill['wep_effective'].to_i
-        weapons = WEAPON_EFFECTIVENESS.filter_map do |mask, name|
-          next unless left.allbits?(mask)
-
-          left &= ~mask
-          name
-        end
-        weapons + moves
-      end
-
-      def skill_properties(skill)
-        props = []
-        props << 'enemy_only' if skill['enemy_only']
-        props << 'arcane' if skill['arcane_weapon']
-        props
-      end
-
       def sacred_seal_costs_rows
         seals.filter_map do |seal|
           tag = seal['id_tag']
           # (the placeholder "SID_無し" has no name)
           { 'TagID' => tag } if message(skills_by_tag[tag]&.dig('name_id'))
-        end
-      end
-
-      # descriptions of the refined weapons: the description of the weapon, then of the refine effect
-      def weapon_upgrades_rows
-        refines.filter_map do |refine|
-          base = skills_by_tag[refine['orig']]
-          refined = skills_by_tag[refine['refined']]
-          next if base.nil? || refined.nil?
-
-          effect = skills_by_tag[refined['refine_id']] if refined['refine_id']
-          added = description(effect&.dig('desc_id'))
-          # refines without effect (stats only): the description of the refine is enough
-          next if added.nil?
-
-          {
-            'BaseWeapon' => base['id_tag'],
-            'UpgradesInto' => refined['id_tag'],
-            'BaseDesc' => description(refined['desc_id']),
-            'AddedDesc' => added,
-          }
         end
       end
     end

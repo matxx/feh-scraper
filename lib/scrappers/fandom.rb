@@ -6,7 +6,6 @@ require 'scrappers/base'
 require 'scrappers/fandoms/banner_focuses'
 require 'scrappers/fandoms/distributions'
 require 'scrappers/fandoms/divine_codes'
-require 'scrappers/fandoms/images'
 require 'scrappers/fandoms/skills'
 require 'scrappers/fandoms/summon_pool'
 require 'scrappers/fandoms/units'
@@ -20,7 +19,6 @@ module Scrappers
     include Scrappers::Fandoms::BannerFocuses
     include Scrappers::Fandoms::Distributions
     include Scrappers::Fandoms::DivineCodes
-    include Scrappers::Fandoms::Images
     include Scrappers::Fandoms::Skills
     include Scrappers::Fandoms::SummonPool
     include Scrappers::Fandoms::Units
@@ -30,7 +28,7 @@ module Scrappers
 
     BATCH_SIZE = 500
 
-    def initialize(level: Logger::ERROR)
+    def initialize(level: Logger::INFO)
       @now = Time.now
 
       @client = MediawikiApi::Client.new 'https://feheroes.fandom.com/api.php'
@@ -76,9 +74,6 @@ module Scrappers
       log_and_launch(:scrap_summoning_events)
       log_and_launch(:scrap_distributions)
 
-      # must be scrapped after units & skills
-      log_and_launch(:scrap_all_images)
-
       nil
     end
 
@@ -92,7 +87,7 @@ module Scrappers
       @errors = empty_errors
     end
 
-    # the images & divine codes are not reset (not altered by the fill methods)
+    # the divine codes are not reset (not altered by the fill methods)
     def reset_all_scrapped_data!
       reset_all_banners!
       reset_all_distributions!
@@ -108,19 +103,19 @@ module Scrappers
 
     def retry_wiki_error?(error)
       if error.message.include?('unexpected HTTP response (503)')
-        logger.error '--- unexpected HTTP response (503) : retrying in a few'
+        logger.warn '--- unexpected HTTP response (503) : retrying in a few'
         sleep 2
         return true
       end
 
       if error.message.include?('unexpected HTTP response (522)')
-        logger.error '--- unexpected HTTP response (522) : retrying in a few'
+        logger.warn '--- unexpected HTTP response (522) : retrying in a few'
         sleep 2
         return true
       end
 
       if error.message.include?('ratelimited')
-        logger.error '--- rate limit exceeded : going to sleep'
+        logger.warn '--- rate limit exceeded : going to sleep'
         sleep 5
         return true
       end
@@ -144,7 +139,7 @@ module Scrappers
       loop do
         response =
           begin
-            logger.warn %{-- querying table "#{table}" (with limit: #{limit}, offset: #{offset})}
+            logger.info %{-- querying table "#{table}" (with limit: #{limit}, offset: #{offset})}
             client.action(
               :cargoquery,
               tables: table,

@@ -24,7 +24,6 @@ module Scrappers
         :game8,
         :pages,
         :errors,
-        :constants,
         :logger,
         :export_files,
         :units,
@@ -32,14 +31,13 @@ module Scrappers
         :game8_ratings,
         to: :dataset,
       )
-      delegate :version_for_date, to: :updates
 
       def initialize(dataset)
         @dataset = dataset
       end
 
       def log_and_launch(method)
-        logger.error "[#{self.class}] #{method}"
+        logger.info "[#{self.class}] #{method}"
         send(method)
       end
 

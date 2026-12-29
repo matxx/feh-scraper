@@ -30,7 +30,7 @@ module Scrappers
       :s3_files,
     )
 
-    def initialize(level: Logger::ERROR)
+    def initialize(level: Logger::INFO)
       @data_html_path = 'game8/html'
       @data_json_path = 'game8/json'
 
@@ -84,10 +84,10 @@ module Scrappers
         file_name = "#{page_id}.#{kind}"
         html_path = "#{data_html_path}/index/#{file_name}.html"
         if file_exist?(html_path)
-          logger.warn "-- skipping fetch because file exists : #{file_name}"
+          logger.debug "-- skipping fetch because file exists : #{file_name}"
           html = file_read(html_path)
         else
-          logger.warn "-- fetching : #{page_id} - #{kind}"
+          logger.info "-- fetching : #{page_id} - #{kind}"
           html = fetch_game8_html(game8_url(page_id))
           file_write(html_path, html)
         end
@@ -95,7 +95,7 @@ module Scrappers
         json_path = "#{data_json_path}/index/#{file_name}.json"
         list =
           if file_exist?(json_path)
-            logger.info "-- skipping extract because file exists : #{json_path}"
+            logger.debug "-- skipping extract because file exists : #{json_path}"
             JSON.parse(file_read(json_path))
           else
             logger.info "-- extracting : #{page_id} - #{kind}"
@@ -144,11 +144,11 @@ module Scrappers
 
           html_path = page_html_key(kind, item['game8_id'])
           if file_exist?(html_path)
-            logger.warn "-- skipping fetch because file exists : #{html_path}"
+            logger.debug "-- skipping fetch because file exists : #{html_path}"
             next
           end
 
-          logger.warn "-- fetching : #{kind} - #{item['game8_id']} - #{item['game8_name']}"
+          logger.info "-- fetching : #{kind} - #{item['game8_id']} - #{item['game8_name']}"
           html = fetch_game8_html(game8_url(item['game8_id']), allow_not_found: true)
           # new units/skills
           # not yet released by game8
@@ -239,20 +239,20 @@ module Scrappers
           suffix = "#{kind} - #{item['game8_id']} - #{item['game8_name']}"
 
           if data_by_page_id[item['game8_id']]
-            logger.info "-- skipping extract because already extracted : #{suffix}"
+            logger.debug "-- skipping extract because already extracted : #{suffix}"
             next data_by_page_id[item['game8_id']]
           end
 
           html_path = page_html_key(kind, item['game8_id'])
           unless file_exist?(html_path)
             errors[:page_not_released_yet] << html_path
-            logger.error "-- skipping extract because file does not exist : #{suffix} (#{html_path})"
+            logger.warn "-- skipping extract because file does not exist : #{suffix} (#{html_path})"
             next
           end
 
           json_path = page_json_key(kind, item['game8_id'])
           if file_exist?(json_path)
-            logger.info "-- skipping extract because already done : #{suffix}"
+            logger.debug "-- skipping extract because already done : #{suffix}"
             JSON.parse(file_read(json_path))
           else
             logger.info "-- extracting : #{suffix}"

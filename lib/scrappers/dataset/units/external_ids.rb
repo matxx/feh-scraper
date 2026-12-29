@@ -54,7 +54,6 @@ module Scrappers
             next (errors[:game8_unit_not_found] << unit[:wikiname]) if a_unit.nil?
 
             unit[:game8_id] = a_unit[:game8_id]
-            unit[:game8_name] = a_unit[:game8_name]
           end
 
           nil
