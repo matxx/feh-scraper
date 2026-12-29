@@ -8,7 +8,6 @@ require 'scrappers/fandom'
 require 'scrappers/feh_assets'
 require 'scrappers/game8'
 require 'scrappers/pages'
-require 'scrappers/s3'
 require 'scrappers/updates'
 
 require 'scrappers/dataset/banners'
@@ -18,11 +17,10 @@ require 'scrappers/dataset/skills'
 require 'scrappers/dataset/units'
 
 module Scrappers
-  # - scraps the data of the game (feh-assets-json), of all the websites (fandom, game8, official pages)
-  #   & of the previous export (s3)
+  # - scraps the data of the game (feh-assets-json) & of all the websites (fandom, game8, official pages)
   # - builds the list of units & skills from the scrapped data
   # - fills them with extra data (`fill_*` methods)
-  # - exports everything
+  # - exports what comes from the websites (feh-data-builder exports what comes from the game)
   class Dataset < Base
     attr_reader(
       :now,
@@ -42,7 +40,6 @@ module Scrappers
       :updates,
       :game8,
       :pages,
-      :s3,
     )
 
     def initialize(level: Logger::ERROR, game8: {})
@@ -50,7 +47,6 @@ module Scrappers
       @logger = Logger.new($stdout)
       logger.level = level
 
-      @s3     = Scrappers::S3.new(level:)
       @fandom = Scrappers::Fandom.new(level:)
       @updates = Scrappers::Updates.new
       @feh_assets = Scrappers::FehAssets.new(level:, fandom:, updates:)
@@ -72,7 +68,6 @@ module Scrappers
       feh_assets.reset!
       game8.reset!
       pages.reset!
-      s3.reset!
 
       nil
     end
@@ -87,7 +82,6 @@ module Scrappers
     end
 
     def scrap_everything
-      s3.log_and_launch(:handle_everything)
       pages.log_and_launch(:scrap_everything)
       game8.log_and_launch(:scrap_everything)
       fandom.log_and_launch(:scrap_everything)
@@ -159,10 +153,6 @@ module Scrappers
       distributions.log_and_launch(:export_distributions)
       units.log_and_launch(:export_units)
       skills.log_and_launch(:export_skills)
-      skills.log_and_launch(:export_skills_units)
-
-      # must be exported after units & skills
-      log_and_launch(:export_constants)
 
       log_and_launch(:export_errors)
 
@@ -185,24 +175,6 @@ module Scrappers
     def export_accents
       export_files(
         'accents.json' => fandom.accents_table,
-      )
-    end
-
-    def export_constants
-      res =
-        constants.transform_values do |v|
-          case v
-          when Set
-            v.to_a.sort
-          when Array
-            v.sort
-          else
-            v
-          end
-        end
-
-      export_files(
-        'constants.json' => res,
       )
     end
 

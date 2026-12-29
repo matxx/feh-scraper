@@ -29,7 +29,6 @@ RSpec.describe Scrappers::Dataset::Skills do
       Scrappers::Dataset,
       errors: Hash.new { |h, k| h[k] = [] },
       constants: Hash.new(0),
-      s3: nil,
       units: instance_double(Scrappers::Dataset::Units, all_units_by_id: all_units.index_by { |x| x[:id] }),
       feh_assets: instance_double(
         Scrappers::FehAssets,
@@ -69,17 +68,15 @@ RSpec.describe Scrappers::Dataset::Skills do
     expect(exports['skills-extras.json'].call).to eq(
       [
         # the (first) owner of SID_NEW, SID_SHARED & DUO_PID_NEW is not on the wiki yet:
-        # their guessed dates are only in skills.json
+        # their dates are only guesses
         { id: 'SID_OLD', release_date: '2025-08-15' },
         # the date of an update is not a guess
         { id: 'SID_UPDATE', release_date: '2026-12-07' },
       ],
     )
-    expect(exports['skills.json'].call).to include(a_hash_including(id: 'SID_NEW', release_date: '2027-01-01'))
   end
 
   it 'exports the links in skills-links.json, without guessing the page on the wiki' do
     expect(exports['skills-links.json'].call).to eq([{ id: 'SID_OLD', game8_id: '123', fandom_id: 'SID_OLD' }])
-    expect(exports['skills.json'].call.select { |x| x.key?(:fandom_id) }.pluck(:id)).to eq(['SID_OLD'])
   end
 end

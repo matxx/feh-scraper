@@ -6,7 +6,7 @@ module Scrappers
   class Dataset < Base
     class Skills < Collection
       module ReleaseDates
-        # release dates from db/updates.json, which is filled from the update notifications
+        # release dates from the updates, which are filled from their notifications
         # (more accurate than the release date of the skill owner)
         RELEASE_DATE_VERIFIED_MANUALLY = 'manually'
 

@@ -23,7 +23,6 @@ module Scrappers
         :updates,
         :game8,
         :pages,
-        :s3,
         :errors,
         :constants,
         :logger,

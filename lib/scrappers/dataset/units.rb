@@ -94,16 +94,12 @@ module Scrappers
         all_units.select { |unit| relevant_unit?(unit) }
       end
 
-      # units.json is sorted by the full name of the units (then by ID), the other files by ID
+      # sorted by ID. The other files about the units are made by feh-data-builder.
       def export_units
         export_files(
-          'units.json' => -> { sort_by_name_then_id(units_rows, :full_name) },
           'units-extras.json' => -> { sort_by_id(units_extras_as_json) },
           'units-links.json' => -> { sort_by_id(units_links_as_json) },
-          'units-arts.json' => -> { sort_by_id(units_arts_as_json) },
           'units-availabilities.json' => -> { sort_by_id(unit_availabilities_as_json) },
-          'units-stats.json' => -> { sort_by_id(unit_stats_as_json) },
-          'units-stats-ranks.json' => -> { sort_by_id(unit_stats_ranks_as_json) },
         )
       end
 
@@ -121,7 +117,7 @@ module Scrappers
         feh_assets.all_mythic_heroes_by_tag_id[unit[:id]]['MythicEffect']
       end
 
-      # rows of units.json, also used by units-extras.json & units-links.json
+      # what units-extras.json & units-links.json are made from
       def units_rows
         @units_rows ||= relevant_units.map { |unit| unit_as_json(unit) }
       end
@@ -231,121 +227,18 @@ module Scrappers
         ).compact
       end
 
-      def units_arts_as_json
-        relevant_units.map { |unit| unit_art_as_json(unit) }
-      end
-
-      def unit_art_as_json(unit)
-        {
-          id: unit[:id],
-
-          art_a: unit[:image_url_for_art_a],
-          art_b: unit[:image_url_for_art_b],
-          art_c: unit[:image_url_for_art_c],
-          art_d: unit[:image_url_for_art_d],
-        }.merge(
-          if unit[:properties].include?('resplendent')
-            {
-              art_resp_a: unit[:image_url_for_art_resp_a],
-              art_resp_b: unit[:image_url_for_art_resp_b],
-              art_resp_c: unit[:image_url_for_art_resp_c],
-              art_resp_d: unit[:image_url_for_art_resp_d],
-            }
-          else
-            {}
-          end,
-        )
-      end
-
       def unit_availabilities_as_json
         relevant_units.map { |unit| unit_availability_as_json(unit) }
       end
 
       def unit_availability_as_json(unit)
-        skill_ids =
-          unit[:all_unit_skills].map do |desc|
-            skill = skills.all_skills_by_tag_id[desc['SkillTagID']]
-            if skill.nil?
-              errors[:units_skills_without_skill] << [unit[:wikiname], desc]
-              next
-            end
-
-            skill[:id]
-          end
-        # rubocop:disable Style/IfUnlessModifier
-        if unit[:properties].include?('duo')
-          skill_ids << skills.custom_id(Skills::SKILL_CAT_DUO, unit)
-        end
-        if unit[:properties].include?('harmonized')
-          skill_ids << skills.custom_id(Skills::SKILL_CAT_HARMONIZED, unit)
-        end
-        if unit[:properties].include?('emblem')
-          skill_ids << skills.custom_id(Skills::SKILL_CAT_EMBLEM, unit)
-        end
-        # rubocop:enable Style/IfUnlessModifier
-
         {
           id: unit[:id],
 
           is_in: obfuscate_keys(unit[:is_in]),
           lowest_rarity: obfuscate_keys(unit[:lowest_rarity].compact),
-          skill_ids: skill_ids.compact.sort,
           divine_codes: unit[:divine_codes].presence,
         }.compact
-      end
-
-      def unit_stats_as_json
-        relevant_units.map { |unit| unit_stat_as_json(unit) }
-      end
-
-      def unit_stats_ranks_as_json
-        relevant_units.map { |unit| unit_stat_rank_as_json(unit) }
-      end
-
-      # do not compact
-      def unit_stat_as_json(unit)
-        {
-          id: unit[:id],
-        }.merge(
-          unit.slice(
-            :level1_hp,
-            :level1_atk,
-            :level1_spd,
-            :level1_def,
-            :level1_res,
-            :growth_rate_hp,
-            :growth_rate_atk,
-            :growth_rate_spd,
-            :growth_rate_def,
-            :growth_rate_res,
-            :bv_id,
-            :level40_hp,
-            :level40_atk,
-            :level40_spd,
-            :level40_def,
-            :level40_res,
-            :iv_hp,
-            :iv_atk,
-            :iv_spd,
-            :iv_def,
-            :iv_res,
-          ),
-        )
-      end
-
-      def unit_stat_rank_as_json(unit)
-        {
-          id: unit[:id],
-        }.merge(
-          unit.slice(
-            :rank_hp,
-            :rank_atk,
-            :rank_spd,
-            :rank_def,
-            :rank_res,
-            :rank_bst,
-          ),
-        )
       end
 
       def sanitize_gender(gender)
