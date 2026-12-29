@@ -7,7 +7,7 @@ Extract data from the game, Fandom and Game8 and export it as JSON files.
 - `Scrappers::FehAssets`: the units & skills, from [feh-assets-json](https://github.com/matxx/feh-assets-json).
   It is read from `FEH_ASSETS_JSON_PATH` if set, else from the clone next to this repo if any, else it is cloned from
   GitHub in `data/`.
-- `Scrappers::Updates`: the dates of the refines & remixes, from `db/updates.json`.
+- `Scrappers::Updates`: the dates of the versions, refines & remixes, from `db/updates.json`.
 - `Scrappers::Fandom`: what the assets do not have
   - names of the pages (`fandom_id`) & images
   - units: gender, games (the assets merge some of them, ex: Three Houses & Three Hopes), release date, and the
@@ -15,7 +15,6 @@ Extract data from the game, Fandom and Game8 and export it as JSON files.
     wiki page exists: these fields are deduced from the assets (cf. `FehAssets::UnitsNotOnWiki`), except the `brave`,
     `fallen`, `ghb` & `tempest` properties, and its images are the ones uploaded to S3 from the game files
   - availabilities: summoning pools, banners, distributions, divine codes
-  - dates of the version updates
 - `Scrappers::Game8`: ratings
 - `Scrappers::Pages`: IDs of the official guide & FEH pass, last versions
 

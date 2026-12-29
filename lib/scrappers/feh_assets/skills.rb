@@ -39,9 +39,10 @@ module Scrappers
             'Icon' => w['Icon'],
             # position of the icon on the sprite sheets of the game ("Skill_Passive<n>.png")
             'IconID' => skill['icon_id'],
+            'RefineBase' => skill['refine_base'],
             'RefinePath' => refine_path(skill),
             'Description' => skill_description(skill),
-            'Required' => skill['prerequisites'].compact.map { |t| skill_wikiname(t) }.join(';').presence,
+            'Required' => skill['prerequisites'].compact.presence,
             # the effect refines are exclusive to the units of the base weapon
             'Exclusive' => skill['exclusive'] || effect_refine?(skill) ? '1' : '0',
             'SP' => skill['sp_cost'].to_s,
@@ -124,8 +125,9 @@ module Scrappers
 
       def sacred_seal_costs_rows
         seals.filter_map do |seal|
-          name = message(skills_by_tag[seal['id_tag']]&.dig('name_id'))
-          { 'Skill' => name } if name
+          tag = seal['id_tag']
+          # (the placeholder "SID_無し" has no name)
+          { 'TagID' => tag } if message(skills_by_tag[tag]&.dig('name_id'))
         end
       end
 
@@ -142,9 +144,8 @@ module Scrappers
           next if added.nil?
 
           {
-            'Page' => skill_wikiname(base['id_tag']),
-            'BaseWeapon' => skill_wikiname(base['id_tag']),
-            'UpgradesInto' => skill_wikiname(refined['id_tag']),
+            'BaseWeapon' => base['id_tag'],
+            'UpgradesInto' => refined['id_tag'],
             'BaseDesc' => description(refined['desc_id']),
             'AddedDesc' => added,
           }

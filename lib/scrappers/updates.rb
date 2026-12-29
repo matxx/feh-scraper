@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
 require 'json'
+require 'active_support/core_ext/object/blank' # used by String#to_date
+require 'active_support/core_ext/string/conversions'
 
 require 'scrappers/base'
 
 module Scrappers
-  # Refines & remixes of each version update, from db/updates.json
+  # Date, refines & remixes of each version update, from db/updates.json
   # (cf. the "update-refines-and-remixes" Claude skill):
   #   { version, date, refines: [{ unit, weapon, new }], remixes: [{ unit, skills }] }
   # - refines: the weapons refined by the update, and the new character-specific weapons (`new: true`)
@@ -28,6 +30,12 @@ module Scrappers
       @remix_dates = nil
 
       nil
+    end
+
+    # last version released before (or on) the given date, or nil
+    def version_for_date(date)
+      date = date.to_date.iso8601
+      all_updates.reverse_each.find { |update| update['date'] <= date }&.fetch('version')
     end
 
     # date of the version in which a skill (not a weapon) was added to a unit by a remix, or nil

@@ -13,8 +13,8 @@ module Scrappers
         # https://feheroes.fandom.com/wiki/Stat_growth
         def fill_units_with_stats
           feh_assets.all_unit_stats.each do |unit_stat|
-            unit = all_units_by_wikiname[unit_stat['WikiName']]
-            next (errors[:unit_stats_without_unit] << unit_stat['WikiName']) if unit.nil?
+            unit = all_units_by_id[unit_stat['TagID']]
+            next (errors[:unit_stats_without_unit] << unit_stat['TagID']) if unit.nil?
 
             unit[:level1_hp]  = unit_stat['Lv1HP5'].to_i
             unit[:level1_atk] = unit_stat['Lv1Atk5'].to_i

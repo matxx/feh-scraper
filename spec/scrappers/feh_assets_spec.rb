@@ -80,7 +80,7 @@ RSpec.describe Scrappers::FehAssets do
       'Properties' => 'ghb,mythic,refresher,story',
     )
     expect(feh_assets.all_unit_stats.first).to include('Lv1HP5' => '18', 'HPGR3' => '17', 'BVID' => 83)
-    expect(feh_assets.all_mythic_heroes_by_pagename['Ann: Hero']).to include(
+    expect(feh_assets.all_mythic_heroes_by_tag_id['PID_A']).to include(
       'MythicEffect' => 'Light', 'MythicEffect2' => 'Light', 'MythicEffect3' => 'None',
     )
   end
@@ -149,7 +149,7 @@ RSpec.describe Scrappers::FehAssets do
       'Description' => 'Line 1 line 2.<br><br>【K】<br>Def.',
     )
     expect(feh_assets.all_unit_skills.first).to include(
-      'WikiName' => 'Ann Hero', 'skill' => 'Sword', 'defaultRarity' => '1', 'unlockRarity' => '1',
+      'UnitTagID' => 'PID_A', 'SkillTagID' => 'SID_剣', 'defaultRarity' => '1', 'unlockRarity' => '1',
       'additionDate' => '2026-12-08',
     )
   end
@@ -164,7 +164,6 @@ RSpec.describe Scrappers::FehAssets do
     feh_assets.scrap_everything
 
     expect(feh_assets.all_skills.map { |x| x['WikiName'] }).to eq(['Sword', 'Sword SKILL1', 'Sword ATK', 'Sword RES'])
-    expect(feh_assets.all_skills_by_wikiname['Sword']['TagID']).to eq('SID_鉄の剣')
     expect(feh_assets.errors).to be_empty
   end
 

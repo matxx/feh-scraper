@@ -22,6 +22,12 @@ RSpec.describe Scrappers::Updates do
     expect(updates.all_updates.map { |update| update['version'] }).to eq(['9.12', '10.1'])
   end
 
+  it 'gives the last version released at a date' do
+    expect(updates.version_for_date('2026-01-05')).to eq('9.12')
+    expect(updates.version_for_date(Date.new(2026, 1, 6))).to eq('10.1')
+    expect(updates.version_for_date('2025-11-05')).to be_nil
+  end
+
   it 'gives the date of the first remix' do
     expect(updates.remix_date('A: B', 'X')).to eq('2025-11-06')
     expect(updates.remix_date('A: B', 'Y')).to eq('2026-01-06')

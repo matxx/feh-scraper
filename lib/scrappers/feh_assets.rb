@@ -39,24 +39,23 @@ module Scrappers
     # the rows
     attr_reader(
       :all_units,
-      :all_units_by_wikiname,
-      :all_units_by_pagename,
+      :all_units_by_tag_id,
       :all_unit_stats,
       :all_unit_skills,
-      :all_unit_skills_by_unit_wikiname,
-      :all_unit_skills_by_skill_name,
+      :all_unit_skills_by_unit_tag_id,
+      :all_unit_skills_by_skill_tag_id,
       :all_skills,
-      :all_skills_by_wikiname,
+      :all_skills_by_tag_id,
       :all_sacred_seal_costs,
-      :all_weapon_upgrades_by_wikiname,
+      :all_weapon_upgrades_by_tag_id,
       :all_duo_heroes,
       :all_harmonized_heroes,
       :all_emblem_heroes,
       :all_legendary_heroes,
-      :all_legendary_heroes_by_pagename,
-      :all_mythic_heroes_by_pagename,
+      :all_legendary_heroes_by_tag_id,
+      :all_mythic_heroes_by_tag_id,
       :all_chosen_heroes,
-      :all_chosen_heroes_by_pagename,
+      :all_chosen_heroes_by_tag_id,
     )
 
     attr_reader :logger, :errors, :fandom, :updates
@@ -204,26 +203,22 @@ module Scrappers
 
     def build_units
       @all_units = units_rows
-      @all_units_by_wikiname = all_units.index_by { |x| x['WikiName'] }
-      @all_units_by_pagename = all_units.index_by { |x| x['Page'] }
+      @all_units_by_tag_id = all_units.index_by { |x| x['TagID'] }
 
       @all_unit_stats = unit_stats_rows
 
       @all_unit_skills = unit_skills_rows
-      @all_unit_skills_by_unit_wikiname = all_unit_skills.group_by { |x| x['WikiName'] }
-      @all_unit_skills_by_skill_name = all_unit_skills.group_by { |x| x['skill'] }
+      @all_unit_skills_by_unit_tag_id = all_unit_skills.group_by { |x| x['UnitTagID'] }
+      @all_unit_skills_by_skill_tag_id = all_unit_skills.group_by { |x| x['SkillTagID'] }
 
       nil
     end
 
     def build_skills
       @all_skills = skills_rows
-      @all_skills_by_wikiname = all_skills.index_by { |x| x['WikiName'] }
+      @all_skills_by_tag_id = all_skills.index_by { |x| x['TagID'] }
       @all_sacred_seal_costs = sacred_seal_costs_rows
-      @all_weapon_upgrades_by_wikiname = weapon_upgrades_rows.index_by { |x| x['UpgradesInto'] }
-
-      skills_with_same_wikiname = all_skills.group_by { |x| x['WikiName'] }.select { |_, v| v.size > 1 }
-      errors[:skills_with_same_wikiname] = skills_with_same_wikiname.keys if skills_with_same_wikiname.any?
+      @all_weapon_upgrades_by_tag_id = weapon_upgrades_rows.index_by { |x| x['UpgradesInto'] }
 
       nil
     end
@@ -233,10 +228,10 @@ module Scrappers
       @all_harmonized_heroes = harmonized_heroes_rows
       @all_emblem_heroes = emblem_heroes_rows
       @all_legendary_heroes = legendary_heroes_rows
-      @all_legendary_heroes_by_pagename = all_legendary_heroes.index_by { |x| x['Page'] }
-      @all_mythic_heroes_by_pagename = mythic_heroes_rows.index_by { |x| x['Page'] }
+      @all_legendary_heroes_by_tag_id = all_legendary_heroes.index_by { |x| x['TagID'] }
+      @all_mythic_heroes_by_tag_id = mythic_heroes_rows.index_by { |x| x['TagID'] }
       @all_chosen_heroes = chosen_heroes_rows
-      @all_chosen_heroes_by_pagename = all_chosen_heroes.index_by { |x| x['Page'] }
+      @all_chosen_heroes_by_tag_id = all_chosen_heroes.index_by { |x| x['TagID'] }
 
       nil
     end

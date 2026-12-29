@@ -129,8 +129,7 @@ module Scrappers
           growth = person['growth_rates']
 
           {
-            'Page' => w['Page'],
-            'WikiName' => w['WikiName'],
+            'TagID' => w['TagID'],
             'Lv1HP5' => (base['hp'] + 1).to_s,
             'Lv1Atk5' => (base['atk'] + 1).to_s,
             'Lv1Spd5' => (base['spd'] + 1).to_s,
@@ -152,12 +151,10 @@ module Scrappers
           w = wiki_unit_of(person)
 
           person_skills(person).each_with_index.map do |(tag, ranks), index|
-            skill_wikiname = skill_wikiname(tag)
             skill = skills_by_tag[tag]
             {
-              'Page' => w['Page'],
-              'WikiName' => w['WikiName'],
-              'skill' => skill_wikiname,
+              'UnitTagID' => w['TagID'],
+              'SkillTagID' => tag,
               'skillPos' => (index + 1).to_s,
               'defaultRarity' => ranks[:default]&.to_s,
               'unlockRarity' => ranks[:unlock].to_s,
@@ -242,7 +239,7 @@ module Scrappers
         persons_of_kind(KIND_DUO).map do |person|
           extra = person['legendary']
           {
-            'Page' => wiki_unit_of(person)['Page'],
+            'TagID' => wiki_unit_of(person)['TagID'],
             'DuoSkill' => skill_desc_by_tag(extra['duo_skill_id']),
             'Duel' => extra['bst'].to_s,
           }
@@ -252,7 +249,7 @@ module Scrappers
       def harmonized_heroes_rows
         persons_of_kind(KIND_HARMONIZED).map do |person|
           {
-            'Page' => wiki_unit_of(person)['Page'],
+            'TagID' => wiki_unit_of(person)['TagID'],
             'HarmonizedSkill' => skill_desc_by_tag(person['legendary']['duo_skill_id']),
           }
         end
@@ -261,7 +258,7 @@ module Scrappers
       def emblem_heroes_rows
         persons_of_kind(KIND_EMBLEM).map do |person|
           {
-            'Page' => wiki_unit_of(person)['Page'],
+            'TagID' => wiki_unit_of(person)['TagID'],
             'Effect' => skill_desc_by_tag(person['legendary']['duo_skill_id']),
           }
         end
@@ -274,7 +271,7 @@ module Scrappers
           next if MYTHIC_ELEMENTS.include?(element)
 
           {
-            'Page' => wiki_unit_of(person)['Page'],
+            'TagID' => wiki_unit_of(person)['TagID'],
             'LegendaryEffect' => element,
             'Duel' => extra['bst'].to_s,
           }
@@ -290,7 +287,7 @@ module Scrappers
           # the wiki lists the extra effects (2nd: ae_extra, 3rd: ae_reinforcement),
           # only their presence matters here (it selects the mythic icon)
           {
-            'Page' => wiki_unit_of(person)['Page'],
+            'TagID' => wiki_unit_of(person)['TagID'],
             'MythicEffect' => element,
             'MythicEffect2' => extra['ae_extra'] ? element : 'None',
             'MythicEffect3' => extra['ae_reinforcement'] ? element : 'None',
@@ -302,7 +299,7 @@ module Scrappers
         persons_of_kind(KIND_CHOSEN).map do |person|
           extra = person['legendary']
           {
-            'Page' => wiki_unit_of(person)['Page'],
+            'TagID' => wiki_unit_of(person)['TagID'],
             'ChosenEffect' => ELEMENTS[extra['element']],
             'Clash' => extra['bst'].to_s,
           }

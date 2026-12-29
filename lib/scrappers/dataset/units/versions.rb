@@ -26,7 +26,7 @@ module Scrappers
           nil
         end
 
-        # the versions from the wiki can be late (cf. `Fandoms::VersionUpdates`)
+        # the versions from db/updates.json can be late (cf. `Updates`)
         # => the versions from the official pages (if any) are more up to date
         def fix_units_versions
           return if pages.all_versions.empty?

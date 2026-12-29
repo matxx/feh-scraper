@@ -65,7 +65,7 @@ module Scrappers
         end
 
         def mythic_suffix(unit)
-          mythic = feh_assets.all_mythic_heroes_by_pagename[unit[:page]]
+          mythic = feh_assets.all_mythic_heroes_by_tag_id[unit[:id]]
           return ' 03' if mythic['MythicEffect3'] != 'None'
           return ' 02' if mythic['MythicEffect2'] != 'None'
 

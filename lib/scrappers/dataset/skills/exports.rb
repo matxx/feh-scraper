@@ -71,8 +71,8 @@ module Scrappers
         # owners of the duo/harmonized/emblem skills
         def custom_skill_owners(heroes, error_key)
           heroes.filter_map do |hero|
-            owner = units.all_units_by_pagename[hero['Page']]
-            next (errors[error_key] << hero['Page']) && nil if owner.nil?
+            owner = units.all_units_by_id[hero['TagID']]
+            next (errors[error_key] << hero['TagID']) && nil if owner.nil?
 
             [hero, owner]
           end
@@ -135,16 +135,14 @@ module Scrappers
 
           first_owner_detail =
             skill[:owner_details]
-            &.reject { |us| us['WikiName'].include?('ENEMY') }
-            &.reject { |us| us['WikiName'].include?('Kiran') }
             &.reject { |us| us['additionDate'].blank? }
             &.min_by { |us| us['additionDate'] }
           if release_date.present?
             # dates already known
           elsif first_owner_detail
-            unit = units.all_units_by_wikiname[first_owner_detail['WikiName']]
+            unit = units.all_units_by_id[first_owner_detail['UnitTagID']]
             if unit.nil?
-              errors[:owner_not_found] << first_owner_detail['WikiName']
+              errors[:owner_not_found] << first_owner_detail['UnitTagID']
             else
               release_date  = first_owner_detail['additionDate']
               version       =
@@ -256,12 +254,12 @@ module Scrappers
             version:,
           }
 
-          items_by_wikiname = category == SKILL_CAT_SACRED_SEAL ? all_seals_by_wikiname : all_skills_by_wikiname
-          if skill[:upgrades_wikinames]
-            upgrade_ids = skill[:upgrades_wikinames].filter_map do |wikiname|
-              upgrade = items_by_wikiname[wikiname]
+          items_by_tag_id = category == SKILL_CAT_SACRED_SEAL ? all_seals_by_tag_id : all_skills_by_tag_id
+          if skill[:upgrade_tag_ids]
+            upgrade_ids = skill[:upgrade_tag_ids].filter_map do |tag_id|
+              upgrade = items_by_tag_id[tag_id]
               if upgrade.nil?
-                errors[:skills_upgrades_without_skill] << [skill[:wikiname], wikiname]
+                errors[:skills_upgrades_without_skill] << [skill[:wikiname], tag_id]
                 next
               end
 
@@ -269,11 +267,11 @@ module Scrappers
             end
             res[:upgrade_ids] = upgrade_ids.sort
           end
-          if skill[:downgrades_wikinames]
-            downgrade_ids = skill[:downgrades_wikinames].filter_map do |wikiname|
-              downgrade = items_by_wikiname[wikiname]
+          if skill[:downgrade_tag_ids]
+            downgrade_ids = skill[:downgrade_tag_ids].filter_map do |tag_id|
+              downgrade = items_by_tag_id[tag_id]
               if downgrade.nil?
-                errors[:skills_downgrades_without_skill] << [skill[:wikiname], wikiname]
+                errors[:skills_downgrades_without_skill] << [skill[:wikiname], tag_id]
                 next
               end
 
@@ -319,7 +317,7 @@ module Scrappers
           base = parts[0].presence
           base_keywords = parts[1..].map { |l| "【#{l}" }.presence
 
-          if (upgrade = feh_assets.all_weapon_upgrades_by_wikiname[skill[:wikiname]])
+          if (upgrade = feh_assets.all_weapon_upgrades_by_tag_id[skill[:tag_id]])
             base_desc = upgrade['BaseDesc']
             base_parts = base_desc.split('<br><br>【')
             base = base_parts[0].presence
@@ -396,8 +394,8 @@ module Scrappers
         def skill_availability_as_json(skill)
           owner_ids = []
           skill[:owner_details]&.each do |u|
-            unit = units.all_units_by_wikiname[u['WikiName']]
-            next (errors[:owner_not_found_bis] << u['WikiName']) if unit.nil?
+            unit = units.all_units_by_id[u['UnitTagID']]
+            next (errors[:owner_not_found_bis] << u['UnitTagID']) if unit.nil?
             next unless units.relevant_unit?(unit)
 
             owner_ids << unit[:id]
@@ -426,16 +424,16 @@ module Scrappers
         end
 
         def unit_skill_as_json(unit_skill)
-          unit = units.all_units_by_wikiname[unit_skill['WikiName']]
+          unit = units.all_units_by_id[unit_skill['UnitTagID']]
           if unit.nil?
-            errors[:unit_skill_without_unit] << unit_skill['WikiName']
+            errors[:unit_skill_without_unit] << unit_skill['UnitTagID']
             return
           end
           return unless units.relevant_unit?(unit)
 
-          skill = get_skill_from_wikiname(unit_skill['skill'])
+          skill = all_skills_by_tag_id[unit_skill['SkillTagID']]
           if skill.nil?
-            errors[:unit_skill_without_skill] << unit_skill['WikiName']
+            errors[:unit_skill_without_skill] << unit_skill['SkillTagID']
             return
           end
           return unless relevant_skill?(skill)

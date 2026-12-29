@@ -43,6 +43,8 @@ module Scrappers
 
       attr_reader(
         :all_units,
+        :all_units_by_id,
+        # only to match the rows of the websites
         :all_units_by_wikiname,
         :all_units_by_pagename,
         :all_units_by_abbr_name,
@@ -52,6 +54,7 @@ module Scrappers
         super
 
         @all_units = []
+        @all_units_by_id = {}
         @all_units_by_wikiname = {}
         @all_units_by_pagename = {}
         @all_units_by_abbr_name = {}
@@ -68,6 +71,7 @@ module Scrappers
           }
         end
 
+        @all_units_by_id = all_units.index_by { |unit| unit[:id] }
         @all_units_by_wikiname = all_units.index_by { |unit| unit[:wikiname] }
         @all_units_by_pagename = all_units.index_by { |unit| unit[:page] }
 
@@ -75,7 +79,7 @@ module Scrappers
       end
 
       def asset_unit(unit)
-        feh_assets.all_units_by_wikiname[unit[:wikiname]]
+        feh_assets.all_units_by_tag_id[unit[:id]]
       end
 
       def relevant_unit?(unit)
@@ -102,15 +106,15 @@ module Scrappers
       private
 
       def chosen_element(unit)
-        feh_assets.all_chosen_heroes_by_pagename[unit[:page]]['ChosenEffect']
+        feh_assets.all_chosen_heroes_by_tag_id[unit[:id]]['ChosenEffect']
       end
 
       def legendary_element(unit)
-        feh_assets.all_legendary_heroes_by_pagename[unit[:page]]['LegendaryEffect']
+        feh_assets.all_legendary_heroes_by_tag_id[unit[:id]]['LegendaryEffect']
       end
 
       def mythic_element(unit)
-        feh_assets.all_mythic_heroes_by_pagename[unit[:page]]['MythicEffect']
+        feh_assets.all_mythic_heroes_by_tag_id[unit[:id]]['MythicEffect']
       end
 
       def units_as_json
@@ -254,7 +258,7 @@ module Scrappers
       def unit_availability_as_json(unit)
         skill_ids =
           unit[:all_unit_skills].map do |desc|
-            skill = skills.get_skill_from_wikiname(desc['skill'])
+            skill = skills.all_skills_by_tag_id[desc['SkillTagID']]
             if skill.nil?
               errors[:units_skills_without_skill] << [unit[:wikiname], desc]
               next

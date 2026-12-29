@@ -9,17 +9,9 @@ module Scrappers
         def fill_skills_with_base_id
           all_skills.each do |skill|
             f_skill = asset_skill(skill)
-            next if f_skill['RefinePath'].blank?
-            next (errors[:skill_without_tag_id] << skill[:wikiname]) if skill[:id].nil?
+            next if f_skill['RefineBase'].nil?
 
-            # 3 letter with refine path are concatenated to the ID :
-            # https://feheroes.fandom.com/wiki/Template:Weapon_Infobox?action=edit
-            # (line ~50)
-            # or weird caracters for skill refines
-            # Obsidian Lance: "SID_黒曜の槍_一"
-            # Bull Blade: "SID_猛牛の剣_連"
-            # Taguel Fang: "SID_タグエルの爪牙2_一"
-            base_id = skill[:id].gsub(/2?_[A-Z]{3}\Z/, '').gsub(/2?_[^_]\Z/, '')
+            base_id = f_skill['RefineBase']
             skill[:base_id] = base_id
 
             base = all_skills_by_tag_id[base_id]
@@ -33,30 +25,30 @@ module Scrappers
         end
 
         def fill_skills_with_genealogy
-          fill_with_genealogy(all_skills, all_skills_by_wikiname, :skills)
+          fill_with_genealogy(all_skills, all_skills_by_tag_id, :skills)
         end
 
         def fill_seals_with_genealogy
-          fill_with_genealogy(all_seals, all_seals_by_wikiname, :seals)
+          fill_with_genealogy(all_seals, all_seals_by_tag_id, :seals)
         end
 
         private
 
-        def fill_with_genealogy(items, items_by_wikiname, prefix)
+        def fill_with_genealogy(items, items_by_tag_id, prefix)
           items.each do |item|
             required = asset_skill(item)['Required']
             next if required.blank?
 
-            item[:downgrades_wikinames] = required.split(';')
-            item[:downgrades_wikinames].each do |downgrade_wikiname|
-              downgrade = items_by_wikiname[downgrade_wikiname]
+            item[:downgrade_tag_ids] = required
+            item[:downgrade_tag_ids].each do |downgrade_tag_id|
+              downgrade = items_by_tag_id[downgrade_tag_id]
               if downgrade.nil?
-                errors[:"#{prefix}_downgrades_not_found"] << [item[:wikiname], downgrade_wikiname]
+                errors[:"#{prefix}_downgrades_not_found"] << [item[:wikiname], downgrade_tag_id]
                 next
               end
 
-              downgrade[:upgrades_wikinames] ||= Set.new
-              downgrade[:upgrades_wikinames].add(item[:wikiname])
+              downgrade[:upgrade_tag_ids] ||= Set.new
+              downgrade[:upgrade_tag_ids].add(item[:tag_id])
             end
           end
 
@@ -66,25 +58,25 @@ module Scrappers
           items.each do |item|
             next if asset_skill(item)['Required'].present?
 
-            rec_fill_tier(item, 1, items_by_wikiname, prefix)
+            rec_fill_tier(item, 1, items_by_tag_id, prefix)
           end
           # rubocop:enable Style/CombinableLoops
 
           nil
         end
 
-        def rec_fill_tier(item, tier, items_by_wikiname, prefix)
+        def rec_fill_tier(item, tier, items_by_tag_id, prefix)
           item[:tier] = tier
-          return if item[:upgrades_wikinames].nil?
+          return if item[:upgrade_tag_ids].nil?
 
-          item[:upgrades_wikinames].each do |wikiname|
-            upgrade = items_by_wikiname[wikiname]
+          item[:upgrade_tag_ids].each do |tag_id|
+            upgrade = items_by_tag_id[tag_id]
             if upgrade.nil?
-              errors[:"#{prefix}_upgrades_not_found"] << [asset_skill(item)['Name'], tier, wikiname]
+              errors[:"#{prefix}_upgrades_not_found"] << [asset_skill(item)['Name'], tier, tag_id]
               next
             end
 
-            rec_fill_tier(upgrade, tier + 1, items_by_wikiname, prefix)
+            rec_fill_tier(upgrade, tier + 1, items_by_tag_id, prefix)
           end
         end
       end

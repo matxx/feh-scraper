@@ -87,6 +87,10 @@ module Scrappers
         'The Plan：Part II' => 'The Plan: Part II',
       }.freeze
 
+      # two weapons have the same name
+      ID_MISSILETAINN_SWORD = 'SID_ミステルトィン'
+      ID_MISSILETAINN_TOME = 'SID_魔書ミステルトィン'
+
       GAME8_SKILLS_TO_IGNORE = [
         # Kiran weapon
         'Dire Breidablik',
@@ -124,12 +128,12 @@ module Scrappers
           skill_name = g_skill['game8_name']
           skill_name = SKILL_NAME_SUBSTITUTIONS[skill_name] if SKILL_NAME_SUBSTITUTIONS.key?(skill_name)
 
-          # need to match those by wikiname because of same name
+          # need to match those by ID because of same name
           case skill_name
           when 'Missiletainn (sword)'
-            next store_skill(skill_id_bis('Missiletainn sword'), g_skill)
+            next store_skill(ID_MISSILETAINN_SWORD, g_skill)
           when 'Missiletainn (tome)'
-            next store_skill(skill_id_bis('Missiletainn tome'), g_skill)
+            next store_skill(ID_MISSILETAINN_TOME, g_skill)
           end
 
           next if skill_by_name.nil? # error reported with :missing_categories
@@ -178,7 +182,7 @@ module Scrappers
       }.freeze
 
       def retrieve_game8_unit_ratings
-        unit_names = feh_assets.all_units_by_pagename.keys
+        unit_names = units.all_units_by_pagename.keys
 
         game8.all_units.each do |g_unit|
           g_full_name = "#{g_unit['name']}: #{g_unit['title']}"
@@ -248,10 +252,6 @@ module Scrappers
         min
       end
 
-      def skill_id_bis(name)
-        feh_assets.all_skills_by_wikiname[name]['TagID']
-      end
-
       def store_skill(id, g_skill, with_rating: true)
         res = {
           id:,
@@ -279,7 +279,7 @@ module Scrappers
       end
 
       def unit_id(name)
-        feh_assets.all_units_by_pagename[name]['TagID']
+        units.all_units_by_pagename[name][:id]
       end
 
       def store_unit(id, g_unit)

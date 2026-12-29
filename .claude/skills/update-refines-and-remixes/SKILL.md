@@ -38,7 +38,7 @@ concerned. They are kept in `db/updates.json`, one entry per version, sorted by 
   - 5.8: Mirror Stance 3 for Fjorm: Princess of Ice (in the 5.8 notification, but in a completely different format
     from the remixes, not parsed; her remix in 5.2 only added Ice Mirror II and Atk/Def Unity)
 - The keys of the empty lists are left out. Versions without refine nor remix are kept with only `version` and
-  `date` (their date is still useful).
+  `date` (1.0 to 1.8 for example): the versions of the exported units & skills are deduced from these dates.
 
 `version` is `major.minor` (`"10.6"`, never `"10.6.0"`), `date` the date of the notification (`YYYY-MM-DD`),
 `unit` the full name of the Hero (`Name: Title`), the names are the English ones of the game.
