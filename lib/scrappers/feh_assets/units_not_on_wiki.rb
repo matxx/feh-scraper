@@ -10,6 +10,27 @@ module Scrappers
       SEASONAL_FACE_FOLDER = /[A-Za-z](?:1[7-9]|[2-9]\d)\z/
       # ex: "_F_" or "_FM_" (two heroes)
       FACE_FOLDER_GENDER = /_([FMN]{1,2})_/
+      # `series`: index of the main game of a unit, `origins`: bits of all its games
+      # (the remakes & spin-offs share the index of their main game)
+      GAMES = [
+        'Fire Emblem Heroes',
+        'Fire Emblem: Mystery of the Emblem',
+        'Fire Emblem Echoes: Shadows of Valentia',
+        'Fire Emblem: Genealogy of the Holy War',
+        'Fire Emblem: Thracia 776',
+        'Fire Emblem: The Binding Blade',
+        'Fire Emblem: The Blazing Blade',
+        'Fire Emblem: The Sacred Stones',
+        'Fire Emblem: Path of Radiance',
+        'Fire Emblem: Radiant Dawn',
+        'Fire Emblem Awakening',
+        'Fire Emblem Fates',
+        'Fire Emblem: Three Houses',
+        'Tokyo Mirage Sessions ♯FE Encore',
+        'Fire Emblem Engage',
+        'Fire Emblem Shadows',
+        "Fire Emblem: Fortune's Weave",
+      ].freeze
 
       private
 
@@ -33,14 +54,13 @@ module Scrappers
         end
       end
 
-      # the most common games of the units of the same series
+      # all the games of the unit, the main one first
       def game_unit_origin(person)
-        @origins_by_series ||=
-          persons_by_tag
-          .values
-          .group_by { |x| x['series'] }
-          .transform_values { |list| list.filter_map { |x| fandom_unit(x)&.dig('Origin') }.tally.max_by(&:last)&.first }
-        @origins_by_series[person['series']]
+        indexes = (0...person['origins'].bit_length).select { |index| person['origins'][index] == 1 }
+        main, others = indexes.partition { |index| index == person['series'] }
+        (main + others).filter_map do |index|
+          GAMES[index] || ((errors[:units_with_unknown_game] << [person['id_tag'], index]) && nil)
+        end.join(',')
       end
 
       # `timestamp`: one month after the release, only for the units joining a summoning pool

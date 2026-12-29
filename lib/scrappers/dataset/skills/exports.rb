@@ -34,7 +34,9 @@ module Scrappers
         # skills.json is sorted by the name of the skills (then by ID), the other files by ID
         def export_skills
           export_files(
-            'skills.json' => -> { sort_by_name_then_id(skills_as_json, :name) },
+            'skills.json' => -> { sort_by_name_then_id(skills_rows, :name) },
+            'skills-extras.json' => -> { sort_by_id(skills_extras_as_json) },
+            'skills-links.json' => -> { sort_by_id(skills_links_as_json) },
             'skills-descriptions.json' => -> { sort_by_id(skill_descriptions_as_json) },
             'skills-availabilities.json' => -> { sort_by_id(skill_availabilities_as_json) },
           )
@@ -91,8 +93,10 @@ module Scrappers
           end
         end
 
-        def skills_as_json
-          (relevant_skills + relevant_seals).map { |skill| skill_as_json(skill) } +
+        # rows of skills.json, also used by skills-extras.json & skills-links.json
+        def skills_rows
+          @skills_rows ||=
+            (relevant_skills + relevant_seals).map { |skill| skill_as_json(skill) } +
             custom_skills_owners.map { |category, _hero, owner, _desc| custom_skill_as_json(category, owner) }
         end
 
@@ -100,7 +104,7 @@ module Scrappers
           {
             id: custom_id(category, owner),
             game8_id: owner[:game8_id],
-            fandom_id: escape_url_part(owner[:page]),
+            fandom_id: units.asset_unit(owner)['OnWiki'] ? escape_url_part(owner[:page]) : nil,
             name: sanitize_name(owner[:page]),
             category:,
 
@@ -110,7 +114,14 @@ module Scrappers
             # addition_date: owner['AdditionDate'],
             release_date:  units.asset_unit(owner)['ReleaseDate'],
             version:       owner[:version],
-          }
+          }.compact
+        end
+
+        # the owner which gives its release date to a skill without update
+        def first_owner_detail(skill)
+          skill[:owner_details]
+            &.reject { |us| us['additionDate'].blank? }
+            &.min_by { |us| us['additionDate'] }
         end
 
         def skill_as_json(skill)
@@ -133,18 +144,15 @@ module Scrappers
           release_date  = skill[:release_date]
           version       = skill[:version]
 
-          first_owner_detail =
-            skill[:owner_details]
-            &.reject { |us| us['additionDate'].blank? }
-            &.min_by { |us| us['additionDate'] }
+          owner_detail = first_owner_detail(skill)
           if release_date.present?
             # dates already known
-          elsif first_owner_detail
-            unit = units.all_units_by_id[first_owner_detail['UnitTagID']]
+          elsif owner_detail
+            unit = units.all_units_by_id[owner_detail['UnitTagID']]
             if unit.nil?
-              errors[:owner_not_found] << first_owner_detail['UnitTagID']
+              errors[:owner_not_found] << owner_detail['UnitTagID']
             else
-              release_date  = first_owner_detail['additionDate']
+              release_date  = owner_detail['additionDate']
               version       =
                 if release_date == units.asset_unit(unit)['ReleaseDate']
                   unit[:version]
@@ -214,7 +222,7 @@ module Scrappers
             id: skill[:id],
             base_id: skill[:base_id],
             game8_id: skill[:game8_id],
-            fandom_id: escape_url_part(fandom_id),
+            fandom_id: f_skill['OnWiki'] ? escape_url_part(fandom_id) : nil,
 
             name:,
             category:,

@@ -52,6 +52,8 @@ module Scrappers
             'Cooldown' => category == 'special' ? skill['cooldown_count'].to_s : nil,
             'WeaponEffectiveness' => skill_effectiveness(skill).join(',').presence,
             'Properties' => skill_properties(skill).join(',').presence,
+            # (a refine is on the page of its base weapon)
+            'OnWiki' => [tag, skill['refine_base']].any? { |t| fandom.all_skills_by_tag_id.key?(t) },
           }
         end
       end

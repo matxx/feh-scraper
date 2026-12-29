@@ -27,6 +27,7 @@ RSpec.describe Scrappers::FehAssets do
     stats = { 'hp' => 17, 'atk' => 7, 'spd' => 10, 'def' => 8, 'res' => 2 }
     {
       'id_tag' => 'PID_A', 'id_num' => 1, 'version_num' => 1100, 'series' => 16, 'sort_value' => 200,
+      'origins' => 0b10000000000000001,
       'weapon_type' => 0, 'move_type' => 1, 'refresher' => true, 'permanent_hero' => true,
       'legendary' => { 'kind' => 1, 'element' => 5, 'bst' => 0, 'ae_extra' => true, 'ae_reinforcement' => false },
       'dragonflowers' => { 'max_count' => 5 }, 'base_stats' => stats, 'growth_rates' => stats,
@@ -119,7 +120,9 @@ RSpec.describe Scrappers::FehAssets do
 
       expect(rows.keys).to contain_exactly('PID_A', 'PID_B', 'PID_C')
       expect(rows['PID_B']).to include(
-        'Page' => "Béa: Sun's Dawn", 'WikiName' => 'Béa Suns Dawn', 'Gender' => 'F', 'Origin' => 'Game',
+        'Page' => "Béa: Sun's Dawn", 'WikiName' => 'Béa Suns Dawn', 'Gender' => 'F',
+        # all its games, the main one first
+        'Origin' => "Fire Emblem: Fortune's Weave,Fire Emblem Heroes",
         'ReleaseDate' => '2027-01-01', 'Version' => '11.0',
       )
       expect(rows['PID_B']['Properties'].split(',')).to include('special')

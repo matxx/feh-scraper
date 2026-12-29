@@ -90,6 +90,8 @@ module Scrappers
             'FaceFolder' => person['face_folder'],
             'MaxDragonflowers' => person['dragonflowers']['max_count'],
             'Properties' => unit_properties(person, w).join(','),
+            # false: some fields are guessed from the assets (cf. `UnitsNotOnWiki`)
+            'OnWiki' => !fandom_unit(person).nil?,
           }
         end
       end

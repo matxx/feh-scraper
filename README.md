@@ -18,6 +18,15 @@ Extract data from the game, Fandom and Game8 and export it as JSON files.
 - `Scrappers::Game8`: ratings
 - `Scrappers::Pages`: IDs of the official guide & FEH pass, last versions
 
+## Extras & links
+
+`units-extras.json` & `skills-extras.json` have the fields that only the websites know, or know better than the assets.
+They override the ones of `units.json` & `skills.json`: `false` & `null` remove a wrong guess, a missing field keeps it.
+The units not on the wiki yet are not there: their fields are guessed from the assets.
+
+`units-links.json` & `skills-links.json` have the IDs of the pages on Fandom, Game8, the official guide & FEH pass.
+They are never guessed.
+
 ## TODO
 
 ### Features
