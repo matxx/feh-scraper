@@ -1,4 +1,4 @@
-# FEH Scrapper
+# FEH Scraper
 
 Extract data from Fandom, Game8 and the official pages and export it as JSON files: the ones of `scraped/` in
 [feh-data](https://github.com/matxx/feh-data). The ones which only need the files of the game are made by
@@ -6,20 +6,20 @@ Extract data from Fandom, Game8 and the official pages and export it as JSON fil
 
 ## Sources
 
-- `Scrappers::FehAssets`: the units & skills (IDs, names, owners...), from
+- `Scrapers::FehAssets`: the units & skills (IDs, names, owners...), from
   [feh-assets-json](https://github.com/matxx/feh-assets-json).
   It is read from `FEH_ASSETS_JSON_PATH` if set, else from the clone next to this repo if any, else it is cloned from
   GitHub in `data/`.
-- `Scrappers::Updates`: the dates of the refines & remixes, from `db/updates.json` of feh-data-builder. It is
+- `Scrapers::Updates`: the dates of the refines & remixes, from `db/updates.json` of feh-data-builder. It is
   read from the clone next to this repo if any, else from GitHub.
-- `Scrappers::Fandom`: what the assets do not have
+- `Scrapers::Fandom`: what the assets do not have
   - names of the pages (`fandom_id`)
   - units: gender, release date, and the `brave`, `fallen`, `ghb`, `tempest` & `special` properties. A unit just added
     to the game has no page yet: its release date & `special` property are deduced from the assets
     (cf. `FehAssets::UnitsNotOnWiki`), only to compute the other files, never exported
   - availabilities: summoning pools, banners, distributions, divine codes
-- `Scrappers::Game8`: ratings
-- `Scrappers::Pages`: IDs of the official guide & FEH pass
+- `Scrapers::Game8`: ratings
+- `Scrapers::Pages`: IDs of the official guide & FEH pass
 
 ## Extras & links
 
