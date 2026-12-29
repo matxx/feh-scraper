@@ -114,7 +114,14 @@ module Scrappers
             # addition_date: owner['AdditionDate'],
             release_date:  units.asset_unit(owner)['ReleaseDate'],
             version:       owner[:version],
-          }
+          }.compact
+        end
+
+        # the owner which gives its release date to a skill without update
+        def first_owner_detail(skill)
+          skill[:owner_details]
+            &.reject { |us| us['additionDate'].blank? }
+            &.min_by { |us| us['additionDate'] }
         end
 
         def skill_as_json(skill)
@@ -137,18 +144,15 @@ module Scrappers
           release_date  = skill[:release_date]
           version       = skill[:version]
 
-          first_owner_detail =
-            skill[:owner_details]
-            &.reject { |us| us['additionDate'].blank? }
-            &.min_by { |us| us['additionDate'] }
+          owner_detail = first_owner_detail(skill)
           if release_date.present?
             # dates already known
-          elsif first_owner_detail
-            unit = units.all_units_by_id[first_owner_detail['UnitTagID']]
+          elsif owner_detail
+            unit = units.all_units_by_id[owner_detail['UnitTagID']]
             if unit.nil?
-              errors[:owner_not_found] << first_owner_detail['UnitTagID']
+              errors[:owner_not_found] << owner_detail['UnitTagID']
             else
-              release_date  = first_owner_detail['additionDate']
+              release_date  = owner_detail['additionDate']
               version       =
                 if release_date == units.asset_unit(unit)['ReleaseDate']
                   unit[:version]

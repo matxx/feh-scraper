@@ -32,12 +32,13 @@ module Scrappers
           end
         end
 
-        # the release date of a skill comes from the updates, else from its owners,
-        # whose release date is only a guess when they are not on the wiki yet
+        # the release date of a skill comes from the updates, else from its first owner,
+        # whose release date is only a guess when it is not on the wiki yet
         def release_date_known?(skill)
-          return true if skill[:release_date] || skill[:owner_details].blank?
+          return true if skill[:release_date]
 
-          skill[:owner_details].any? { |detail| unit_on_wiki?(units.all_units_by_id[detail['UnitTagID']]) }
+          detail = first_owner_detail(skill)
+          detail.nil? || unit_on_wiki?(units.all_units_by_id[detail['UnitTagID']])
         end
 
         def unit_on_wiki?(unit)

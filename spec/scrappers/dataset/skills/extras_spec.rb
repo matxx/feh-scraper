@@ -20,7 +20,9 @@ RSpec.describe Scrappers::Dataset::Skills do
     ]
   end
   let(:f_skills) do
-    [f_skill('SID_OLD', true), f_skill('SID_NEW', false), f_skill('SID_UPDATE', false)]
+    [
+      f_skill('SID_OLD', true), f_skill('SID_NEW', false), f_skill('SID_UPDATE', false), f_skill('SID_SHARED', false),
+    ]
   end
   let(:dataset) do
     instance_double(
@@ -54,17 +56,20 @@ RSpec.describe Scrappers::Dataset::Skills do
     allow(dataset.units).to receive(:asset_unit) { |unit| f_units.find { |x| x['TagID'] == unit[:id] } }
 
     skills.build
-    old, new, update = skills.all_skills
+    old, new, update, shared = skills.all_skills
     old.merge!(game8_id: '123', owner_details: [{ 'UnitTagID' => 'PID_OLD', 'additionDate' => '2025-08-15' }])
     new[:owner_details] = [{ 'UnitTagID' => 'PID_NEW', 'additionDate' => '2027-01-01' }]
     update.merge!(owner_details: new[:owner_details], release_date: '2026-12-07', version: '11.0')
+    # its first owner is not on the wiki yet
+    shared[:owner_details] = [*new[:owner_details], { 'UnitTagID' => 'PID_OLD', 'additionDate' => '2027-01-02' }]
     skills.export_skills
   end
 
   it 'exports what comes from the websites in skills-extras.json' do
     expect(exports['skills-extras.json'].call).to eq(
       [
-        # the owner of SID_NEW & DUO_PID_NEW is not on the wiki yet: their guessed dates are only in skills.json
+        # the (first) owner of SID_NEW, SID_SHARED & DUO_PID_NEW is not on the wiki yet:
+        # their guessed dates are only in skills.json
         { id: 'SID_OLD', release_date: '2025-08-15' },
         # the date of an update is not a guess
         { id: 'SID_UPDATE', release_date: '2026-12-07' },
@@ -75,6 +80,6 @@ RSpec.describe Scrappers::Dataset::Skills do
 
   it 'exports the links in skills-links.json, without guessing the page on the wiki' do
     expect(exports['skills-links.json'].call).to eq([{ id: 'SID_OLD', game8_id: '123', fandom_id: 'SID_OLD' }])
-    expect(exports['skills.json'].call.select { |x| x[:fandom_id] }.pluck(:id)).to eq(['SID_OLD'])
+    expect(exports['skills.json'].call.select { |x| x.key?(:fandom_id) }.pluck(:id)).to eq(['SID_OLD'])
   end
 end
