@@ -87,6 +87,10 @@ module Scrappers
         'The Plan：Part II' => 'The Plan: Part II',
       }.freeze
 
+      # two weapons have the same name
+      ID_MISSILETAINN_SWORD = 'SID_ミステルトィン'
+      ID_MISSILETAINN_TOME = 'SID_魔書ミステルトィン'
+
       GAME8_SKILLS_TO_IGNORE = [
         # Kiran weapon
         'Dire Breidablik',
@@ -127,9 +131,9 @@ module Scrappers
           # need to match those by ID because of same name
           case skill_name
           when 'Missiletainn (sword)'
-            next store_skill('SID_ミステルトィン', g_skill)
+            next store_skill(ID_MISSILETAINN_SWORD, g_skill)
           when 'Missiletainn (tome)'
-            next store_skill('SID_魔書ミステルトィン', g_skill)
+            next store_skill(ID_MISSILETAINN_TOME, g_skill)
           end
 
           next if skill_by_name.nil? # error reported with :missing_categories

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'json'
+require 'active_support/core_ext/object/blank' # used by String#to_date
 require 'active_support/core_ext/string/conversions'
 
 require 'scrappers/base'
