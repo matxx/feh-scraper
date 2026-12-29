@@ -9,6 +9,7 @@ require 'scrappers/dataset/skills/categories'
 require 'scrappers/dataset/skills/availabilities'
 require 'scrappers/dataset/skills/exports'
 require 'scrappers/dataset/skills/external_ids'
+require 'scrappers/dataset/skills/extras'
 require 'scrappers/dataset/skills/genealogy'
 require 'scrappers/dataset/skills/images'
 require 'scrappers/dataset/skills/prefodder'
@@ -26,6 +27,7 @@ module Scrappers
       include Scrappers::Dataset::Skills::Availabilities
       include Scrappers::Dataset::Skills::Exports
       include Scrappers::Dataset::Skills::ExternalIds
+      include Scrappers::Dataset::Skills::Extras
       include Scrappers::Dataset::Skills::Genealogy
       include Scrappers::Dataset::Skills::Images
       include Scrappers::Dataset::Skills::Prefodder

@@ -12,6 +12,7 @@ require 'scrappers/dataset/units/abbreviated_names'
 require 'scrappers/dataset/units/availabilities'
 require 'scrappers/dataset/units/duel_scores'
 require 'scrappers/dataset/units/external_ids'
+require 'scrappers/dataset/units/extras'
 require 'scrappers/dataset/units/images'
 require 'scrappers/dataset/units/scores'
 require 'scrappers/dataset/units/stats'
@@ -33,6 +34,7 @@ module Scrappers
       include Scrappers::Dataset::Units::Availabilities
       include Scrappers::Dataset::Units::DuelScores
       include Scrappers::Dataset::Units::ExternalIds
+      include Scrappers::Dataset::Units::Extras
       include Scrappers::Dataset::Units::Images
       include Scrappers::Dataset::Units::Scores
       include Scrappers::Dataset::Units::Stats
@@ -95,7 +97,9 @@ module Scrappers
       # units.json is sorted by the full name of the units (then by ID), the other files by ID
       def export_units
         export_files(
-          'units.json' => -> { sort_by_name_then_id(units_as_json, :full_name) },
+          'units.json' => -> { sort_by_name_then_id(units_rows, :full_name) },
+          'units-extras.json' => -> { sort_by_id(units_extras_as_json) },
+          'units-links.json' => -> { sort_by_id(units_links_as_json) },
           'units-arts.json' => -> { sort_by_id(units_arts_as_json) },
           'units-availabilities.json' => -> { sort_by_id(unit_availabilities_as_json) },
           'units-stats.json' => -> { sort_by_id(unit_stats_as_json) },
@@ -117,8 +121,9 @@ module Scrappers
         feh_assets.all_mythic_heroes_by_tag_id[unit[:id]]['MythicEffect']
       end
 
-      def units_as_json
-        relevant_units.map { |unit| unit_as_json(unit) }
+      # rows of units.json, also used by units-extras.json & units-links.json
+      def units_rows
+        @units_rows ||= relevant_units.map { |unit| unit_as_json(unit) }
       end
 
       def unit_as_json(unit)
@@ -149,7 +154,7 @@ module Scrappers
 
         {
           id: unit[:id],
-          fandom_id: escape_url_part(unit[:page]),
+          fandom_id: f_unit['OnWiki'] ? escape_url_part(unit[:page]) : nil,
 
           name: sanitize_name(f_unit['Name']),
           title: sanitize_name(f_unit['Title']),
