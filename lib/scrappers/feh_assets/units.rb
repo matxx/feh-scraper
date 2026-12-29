@@ -2,7 +2,7 @@
 
 module Scrappers
   class FehAssets < Base
-    # rows of the tables about the units: Units, UnitStats, UnitSkills & the special heroes
+    # rows of the tables about the units: Units & UnitSkills
     module Units
       # lower tiers of remixed skills that the unit had since its release (cf. `remix_lower_tiers`),
       # from the addition dates of the wiki : { unit => [skill names] }
@@ -75,35 +75,16 @@ module Scrappers
             'Name' => message("M#{tag}"),
             'Title' => message("M#{tag.sub('PID_', 'PID_HONOR_')}"),
             'WikiName' => w['WikiName'],
-            'Origin' => w['Origin'],
-            'GameSort' => person['series'].to_s,
-            'CharSort' => person['sort_value'].to_s,
             # the TagID of the wiki is kept when it differs from the game one (cf. README: TODO)
             'TagID' => w['TagID'],
             'IntID' => person['id_num'].to_s,
             'Gender' => w['Gender'],
-            'WeaponType' => WEAPON_TYPES[person['weapon_type']],
-            'MoveType' => MOVE_TYPES[person['move_type']],
             'ReleaseDate' => w['ReleaseDate'],
-            'Version' => unit_version(person),
-            'Book' => unit_book(person),
-            'FaceFolder' => person['face_folder'],
-            'MaxDragonflowers' => person['dragonflowers']['max_count'],
             'Properties' => unit_properties(person, w).join(','),
             # false: some fields are guessed from the assets (cf. `UnitsNotOnWiki`)
             'OnWiki' => !fandom_unit(person).nil?,
           }
         end
-      end
-
-      def unit_version(person)
-        person['version_num'].divmod(100).join('.')
-      end
-
-      # `version_num` : major x 100 + minor (ex: 1100 for 11.0), a book starts with each major version
-      # (except Book I, from 1.0 to 1.9)
-      def unit_book(person)
-        [person['version_num'] / 100, 1].max
       end
 
       def unit_properties(person, wiki_unit)
@@ -123,43 +104,16 @@ module Scrappers
         props
       end
 
-      # stats at level 1 & 5 stars (+1 to all the stats of 3 stars), growth rates of 3 stars
-      def unit_stats_rows
-        persons.map do |person|
-          w = wiki_unit_of(person)
-          base = person['base_stats']
-          growth = person['growth_rates']
-
-          {
-            'TagID' => w['TagID'],
-            'Lv1HP5' => (base['hp'] + 1).to_s,
-            'Lv1Atk5' => (base['atk'] + 1).to_s,
-            'Lv1Spd5' => (base['spd'] + 1).to_s,
-            'Lv1Def5' => (base['def'] + 1).to_s,
-            'Lv1Res5' => (base['res'] + 1).to_s,
-            'HPGR3' => growth['hp'].to_s,
-            'AtkGR3' => growth['atk'].to_s,
-            'SpdGR3' => growth['spd'].to_s,
-            'DefGR3' => growth['def'].to_s,
-            'ResGR3' => growth['res'].to_s,
-            # base vector ID: it selects the growth vectors, so the levels where the stats increase
-            'BVID' => person['base_vector_id'],
-          }
-        end
-      end
-
       def unit_skills_rows
         persons.flat_map do |person|
           w = wiki_unit_of(person)
 
-          person_skills(person).each_with_index.map do |(tag, ranks), index|
+          person_skills(person).map do |tag, rarity|
             skill = skills_by_tag[tag]
             {
               'UnitTagID' => w['TagID'],
               'SkillTagID' => tag,
-              'skillPos' => (index + 1).to_s,
-              'defaultRarity' => ranks[:default]&.to_s,
-              'unlockRarity' => ranks[:unlock].to_s,
+              'unlockRarity' => rarity.to_s,
               'additionDate' => unit_skill_addition_date(person, skill) || w['ReleaseDate'],
             }
           end
@@ -215,7 +169,7 @@ module Scrappers
         "#{message("M#{tag}")}: #{message("M#{tag.sub('PID_', 'PID_HONOR_')}")}"
       end
 
-      # { skill_tag => { default: lowest rarity where it is equipped, unlock: lowest rarity where it is available } }
+      # { skill_tag => lowest rarity where it is available }
       # (in the order of the slots, then of the rarities)
       def person_skills(person)
         res = {}
@@ -224,88 +178,10 @@ module Scrappers
             tag = tags[slot]
             next if tag.nil?
 
-            rarity = index + 1
-            res[tag] ||= { default: nil, unlock: rarity }
-            res[tag][:unlock] = [res[tag][:unlock], rarity].min
-            res[tag][:default] = [res[tag][:default], rarity].compact.min if DEFAULT_SLOTS.include?(slot)
+            res[tag] = [res[tag], index + 1].compact.min
           end
         end
         res
-      end
-
-      def persons_of_kind(kind)
-        persons.select { |person| person['legendary']&.dig('kind') == kind }
-      end
-
-      def duo_heroes_rows
-        persons_of_kind(KIND_DUO).map do |person|
-          extra = person['legendary']
-          {
-            'TagID' => wiki_unit_of(person)['TagID'],
-            'DuoSkill' => skill_desc_by_tag(extra['duo_skill_id']),
-            'Duel' => extra['bst'].to_s,
-          }
-        end
-      end
-
-      def harmonized_heroes_rows
-        persons_of_kind(KIND_HARMONIZED).map do |person|
-          {
-            'TagID' => wiki_unit_of(person)['TagID'],
-            'HarmonizedSkill' => skill_desc_by_tag(person['legendary']['duo_skill_id']),
-          }
-        end
-      end
-
-      def emblem_heroes_rows
-        persons_of_kind(KIND_EMBLEM).map do |person|
-          {
-            'TagID' => wiki_unit_of(person)['TagID'],
-            'Effect' => skill_desc_by_tag(person['legendary']['duo_skill_id']),
-          }
-        end
-      end
-
-      def legendary_heroes_rows
-        persons_of_kind(KIND_LEGENDARY_OR_MYTHIC).filter_map do |person|
-          extra = person['legendary']
-          element = ELEMENTS[extra['element']]
-          next if MYTHIC_ELEMENTS.include?(element)
-
-          {
-            'TagID' => wiki_unit_of(person)['TagID'],
-            'LegendaryEffect' => element,
-            'Duel' => extra['bst'].to_s,
-          }
-        end
-      end
-
-      def mythic_heroes_rows
-        persons_of_kind(KIND_LEGENDARY_OR_MYTHIC).filter_map do |person|
-          element = ELEMENTS[person['legendary']['element']]
-          next unless MYTHIC_ELEMENTS.include?(element)
-
-          extra = person['legendary']
-          # the wiki lists the extra effects (2nd: ae_extra, 3rd: ae_reinforcement),
-          # only their presence matters here (it selects the mythic icon)
-          {
-            'TagID' => wiki_unit_of(person)['TagID'],
-            'MythicEffect' => element,
-            'MythicEffect2' => extra['ae_extra'] ? element : 'None',
-            'MythicEffect3' => extra['ae_reinforcement'] ? element : 'None',
-          }
-        end
-      end
-
-      def chosen_heroes_rows
-        persons_of_kind(KIND_CHOSEN).map do |person|
-          extra = person['legendary']
-          {
-            'TagID' => wiki_unit_of(person)['TagID'],
-            'ChosenEffect' => ELEMENTS[extra['element']],
-            'Clash' => extra['bst'].to_s,
-          }
-        end
       end
     end
   end

@@ -12,7 +12,7 @@ module Scrappers
     def initialize(*); end
 
     def log_and_launch(method)
-      logger.error "[#{self.class}] #{method}"
+      logger.info "[#{self.class}] #{method}"
       send(method)
     end
 

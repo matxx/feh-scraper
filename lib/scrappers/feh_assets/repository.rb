@@ -27,7 +27,7 @@ module Scrappers
 
       # the default branch changes with each book, so it is simpler to clone again than to update
       def own_clone
-        logger.warn "-- cloning #{REPOSITORY_URL}"
+        logger.info "-- cloning #{REPOSITORY_URL}"
         FileUtils.rm_rf(OWN_CLONE)
         git('clone', '--quiet', '--depth', '1', '--filter=blob:none', '--sparse', REPOSITORY_URL, OWN_CLONE)
         git('-C', OWN_CLONE, 'sparse-checkout', 'set', *ASSETS_DIRS)

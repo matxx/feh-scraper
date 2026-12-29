@@ -6,11 +6,8 @@ module Scrappers
   class Dataset < Base
     class Skills < Collection
       module ReleaseDates
-        # release dates from the updates, which are filled from their notifications
-        # (more accurate than the release date of the skill owner)
-        RELEASE_DATE_VERIFIED_MANUALLY = 'manually'
-
         # the new weapons, the refines, and the skills first released in a remix, get the date of their update
+        # (more accurate than the release date of the skill owner)
         # must be launched after `fill_skills_with_availabilities` (cf. `:owner_details`)
         def fill_skills_with_updates
           fill_refines_with_updates
@@ -55,7 +52,7 @@ module Scrappers
           all_skills.each do |skill|
             next if skill[:category] == SKILL_CAT_WEAPON
 
-            first = skill[:owner_details]&.reject { |us| us['additionDate'].blank? }&.min_by { |us| us['additionDate'] }
+            first = first_owner_detail(skill)
             next if first.nil?
 
             # the skill came with a remix of its first owner (listed, or lower tier, cf. `FehAssets::Units`)
@@ -65,10 +62,15 @@ module Scrappers
           end
         end
 
+        # the owner which gives its release date to a skill without update
+        def first_owner_detail(skill)
+          skill[:owner_details]
+            &.reject { |us| us['additionDate'].blank? }
+            &.min_by { |us| us['additionDate'] }
+        end
+
         def fill_skill_with_update(skill, update)
           skill[:release_date] = update['date']
-          skill[:version] = update['version']
-          skill[:release_date_verified] = RELEASE_DATE_VERIFIED_MANUALLY
         end
 
         # weapon of the unit (by name), ex: the right "Falchion"

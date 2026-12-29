@@ -25,8 +25,8 @@ RSpec.describe Scrappers::Dataset::Skills do
       skills.fill_skills_with_genealogy
 
       expect(errors).to eq(skills_downgrades_not_found: [['Hardy 3', 'SID_0']])
-      expect(skills.all_skills_by_tag_id['SID_1']).to include(tier: 1, upgrade_tag_ids: Set['SID_2'])
-      expect(skills.all_skills_by_tag_id['SID_2']).to include(tier: 2)
+      expect(skills.all_skills_by_tag_id['SID_1']).to include(upgrade_tag_ids: Set['SID_2'])
+      expect(skills.all_skills_by_tag_id['SID_2']).to include(downgrade_tag_ids: ['SID_1'])
     end
   end
 end

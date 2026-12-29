@@ -51,10 +51,6 @@ module Scrappers
         hash.transform_keys { |k| OBFUSCATED_KEYS[k] }
       end
 
-      def true_or_nil(bool)
-        bool ? true : nil
-      end
-
       # ex: "Light & Shadow: Part 2" => "Light_%26_Shadow%3A_Part_2"
       def escape_url_part(str)
         return if str.nil?

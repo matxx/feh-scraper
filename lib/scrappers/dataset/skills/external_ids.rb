@@ -42,7 +42,6 @@ module Scrappers
             next (errors[:game8_skill_not_found] << skill[:wikiname]) if a_skill.nil?
 
             skill[:game8_id] = a_skill[:game8_id]
-            skill[:game8_name] = a_skill[:game8_name]
           end
 
           nil
@@ -55,7 +54,6 @@ module Scrappers
             next if a_seal.nil?
 
             seal[:game8_id] = a_seal[:game8_id]
-            seal[:game8_name] = a_seal[:game8_name]
           end
 
           nil

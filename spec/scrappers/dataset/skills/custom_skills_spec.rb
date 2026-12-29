@@ -5,33 +5,13 @@ require 'scrappers/dataset'
 RSpec.describe Scrappers::Dataset::Skills do
   subject(:skills) { described_class.new(dataset) }
 
-  let(:hero) { { 'TagID' => 'PID_A' } }
-  let(:errors) { Hash.new { |h, k| h[k] = [] } }
-  let(:dataset) do
-    instance_double(
-      Scrappers::Dataset,
-      errors:,
-      units: instance_double(Scrappers::Dataset::Units, all_units_by_id: {}),
-      feh_assets: instance_double(
-        Scrappers::FehAssets,
-        all_duo_heroes: [hero],
-        all_harmonized_heroes: [hero],
-        all_emblem_heroes: [hero],
-      ),
-    )
-  end
+  let(:dataset) { instance_double(Scrappers::Dataset, units:) }
+  let(:units) { instance_double(Scrappers::Dataset::Units, relevant_units: [emblem, duo, other]) }
+  let(:duo) { { id: 'PID_A', properties: ['duo', 'special'] } }
+  let(:emblem) { { id: 'PID_B', properties: ['emblem'] } }
+  let(:other) { { id: 'PID_C', properties: ['legendary'] } }
 
-  # the exports are sorted: an entry which is not a hash would make the sort raise
-  describe '#custom_skills_owners' do
-    [nil, :bis, :ter, :forth].each do |suffix|
-      it "skips the duo/harmonized/emblem heroes without owner & records the errors (suffix: #{suffix.inspect})" do
-        expect(skills.send(:custom_skills_owners, suffix)).to eq([])
-
-        ['duo', 'harmonized', 'emblem'].each do |category|
-          key = [category, 'skill_without_owner', suffix].compact.join('_').to_sym
-          expect(errors[key]).to eq(['PID_A'])
-        end
-      end
-    end
+  it 'gives a skill to the duo, harmonized & emblem heroes' do
+    expect(skills.send(:custom_skills)).to eq([['DUO_PID_A', duo], ['EMBLEM_PID_B', emblem]])
   end
 end

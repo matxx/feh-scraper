@@ -31,14 +31,13 @@ module Scrappers
         return if all_units
 
         fields = [
-          # names of the page & images
+          # names of the page
           '_pageName=Page',
           'WikiName',
           # to match the units of feh-assets-json
           'TagID',
           'IntID',
           # not in feh-assets-json
-          'Origin',
           'Gender',
           'ReleaseDate',
           'Properties',
