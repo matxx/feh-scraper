@@ -26,7 +26,8 @@ module Scrappers
 
         # row: a unit of units.json
         def unit_extras_as_json(row)
-          res = row.slice(:id, :gender)
+          # (the abbreviated name has the flags & the theme, ex: "NY!Alfonse")
+          res = row.slice(:id, :abbreviated_name, :gender)
           # explicit `false` & `nil`: they override a wrong guess
           EXTRAS_FLAGS.each { |flag| res[flag] = row[flag] || false }
           # the theme is deduced from the release date
