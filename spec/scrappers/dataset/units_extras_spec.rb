@@ -52,15 +52,15 @@ RSpec.describe Scrappers::Dataset::Units do
     expect(exports['units-extras.json'].call).to eq(
       [
         {
-          id: 'PID_A', gender: 'F', **flags, is_brave: true,
+          id: 'PID_A', abbreviated_name: 'D!B!PID_A', gender: 'F', **flags, is_brave: true,
           release_date: '2025-08-15', theme: nil,
         },
         {
-          id: 'PID_B', gender: 'F', **flags, is_special: true,
+          id: 'PID_B', abbreviated_name: 'H!PID_B', gender: 'F', **flags, is_special: true,
           release_date: '2026-10-07', theme: :halloween,
         },
         # PID_C is not on the wiki yet: its guessed fields are only in units.json
-        { id: 'PID_D', gender: 'F', **flags },
+        { id: 'PID_D', abbreviated_name: 'PID_D', gender: 'F', **flags },
       ],
     )
     expect(exports['units.json'].call).to include(a_hash_including(id: 'PID_C', theme: :new_year, is_special: true))
