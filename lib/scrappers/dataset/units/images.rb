@@ -65,11 +65,17 @@ module Scrappers
         end
 
         def mythic_suffix(unit)
-          mythic = feh_assets.all_mythic_heroes_by_tag_id[unit[:id]]
-          return ' 03' if mythic['MythicEffect3'] != 'None'
-          return ' 02' if mythic['MythicEffect2'] != 'None'
+          icon = mythic_icon(unit)
+          icon == 1 ? '' : " 0#{icon}"
+        end
 
-          ''
+        # 1, 2 or 3: the more extra effects, the higher
+        def mythic_icon(unit)
+          mythic = feh_assets.all_mythic_heroes_by_tag_id[unit[:id]]
+          return 3 if mythic['MythicEffect3'] != 'None'
+          return 2 if mythic['MythicEffect2'] != 'None'
+
+          1
         end
       end
     end

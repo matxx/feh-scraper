@@ -190,6 +190,7 @@ module Scrappers
           is_legendary:  true_or_nil(unit[:properties].include?('legendary')),
           is_mythic:     true_or_nil(unit[:properties].include?('mythic')),
           element:,
+          mythic_icon: unit[:properties].include?('mythic') ? mythic_icon(unit) : nil,
 
           is_duo:        true_or_nil(unit[:properties].include?('duo')),
           is_harmonized: true_or_nil(unit[:properties].include?('harmonized')),
