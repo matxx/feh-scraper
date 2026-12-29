@@ -14,6 +14,7 @@ RSpec.describe Scrappers::Updates do
   end
 
   before do
+    allow(File).to receive(:exist?).with(described_class::FILE).and_return(true)
     allow(File).to receive(:read).and_call_original
     allow(File).to receive(:read).with(described_class::FILE).and_return(content)
   end
@@ -37,5 +38,13 @@ RSpec.describe Scrappers::Updates do
   it 'finds the update of a remix' do
     expect(updates.remix_update('A: B', '2026-01-06')['version']).to eq('10.1')
     expect(updates.remix_update('C: D', '2025-11-06')).to be_nil
+  end
+
+  it 'reads GitHub without a clone of feh-data-builder' do
+    uri = instance_double(URI::HTTPS, open: StringIO.new([{ version: '9.0', date: '2025-01-01' }].to_json))
+    allow(File).to receive(:exist?).with(described_class::FILE).and_return(false)
+    allow(URI).to receive(:parse).with(described_class::URL).and_return(uri)
+
+    expect(updates.all_updates.pluck('version')).to eq(['9.0'])
   end
 end

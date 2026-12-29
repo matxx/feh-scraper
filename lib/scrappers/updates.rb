@@ -1,20 +1,23 @@
 # frozen_string_literal: true
 
 require 'json'
+require 'open-uri'
 require 'active_support/core_ext/object/blank' # used by String#to_date
 require 'active_support/core_ext/string/conversions'
 
 require 'scrappers/base'
 
 module Scrappers
-  # Date, refines & remixes of each version update, from db/updates.json
-  # (cf. the "update-refines-and-remixes" Claude skill):
+  # Date, refines & remixes of each version update, from db/updates.json of feh-data-builder
+  # (https://github.com/matxx/feh-data-builder, cf. its "update-refines-and-remixes" Claude skill):
   #   { version, date, refines: [{ unit, weapon, new }], remixes: [{ unit, skills }] }
   # - refines: the weapons refined by the update, and the new character-specific weapons (`new: true`)
   # - remixes: the skills (not weapons) added to Legendary/Mythic/Emblem Heroes
   # - inheritables: [{ skill, new }], the inheritable skills added (`new: true`) or refined by the update (2.0 only)
   class Updates < Base
-    FILE = File.expand_path('../../db/updates.json', __dir__)
+    # read from the clone of feh-data-builder next to this repo if any (used as is, never updated), else from GitHub
+    FILE = File.expand_path('../../../feh-data-builder/db/updates.json', __dir__)
+    URL = 'https://raw.githubusercontent.com/matxx/feh-data-builder/main/db/updates.json'
 
     # sorted by version
     attr_reader :all_updates
@@ -26,7 +29,7 @@ module Scrappers
     end
 
     def reset!
-      @all_updates = JSON.parse(File.read(FILE)).sort_by { |update| update['version'].split('.').map(&:to_i) }
+      @all_updates = JSON.parse(read_updates).sort_by { |update| update['version'].split('.').map(&:to_i) }
       @remix_dates = nil
 
       nil
@@ -53,6 +56,10 @@ module Scrappers
     end
 
     private
+
+    def read_updates
+      File.exist?(FILE) ? File.read(FILE) : URI.parse(URL).open.read
+    end
 
     # { [unit, skill name] => date of its first update }
     def first_remix_dates

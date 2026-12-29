@@ -7,8 +7,6 @@ module Scrappers
   class Dataset < Base
     class Skills < Collection
       module Exports
-        INVALID_WEAPONS_RESTRICTIONS = { can_use: [] }.freeze
-
         SKILLS_WITHOUT_OWNERS = {
           SKILL_CAT_WEAPON => {
             'Keen Gronnwolf' => {
@@ -29,22 +27,12 @@ module Scrappers
           },
         }.freeze
 
-        KEYWORD_REGEX = /【([^】]*)】/
-
-        # skills.json is sorted by the name of the skills (then by ID), the other files by ID
+        # sorted by ID. The other files about the skills are made by feh-data-builder.
         def export_skills
           export_files(
-            'skills.json' => -> { sort_by_name_then_id(skills_rows, :name) },
             'skills-extras.json' => -> { sort_by_id(skills_extras_as_json) },
             'skills-links.json' => -> { sort_by_id(skills_links_as_json) },
-            'skills-descriptions.json' => -> { sort_by_id(skill_descriptions_as_json) },
             'skills-availabilities.json' => -> { sort_by_id(skill_availabilities_as_json) },
-          )
-        end
-
-        def export_skills_units
-          export_files(
-            'skills_units.json' => -> { sort_by_unit_id_then_skill_id(units_skills_as_json) },
           )
         end
 
@@ -93,7 +81,7 @@ module Scrappers
           end
         end
 
-        # rows of skills.json, also used by skills-extras.json & skills-links.json
+        # what skills-extras.json & skills-links.json are made from
         def skills_rows
           @skills_rows ||=
             (relevant_skills + relevant_seals).map { |skill| skill_as_json(skill) } +
@@ -192,19 +180,7 @@ module Scrappers
 
           errors[:missing_tier_on_skill] << name if tier.nil?
 
-          # MONKEY PATCH: fandom "CanUseWeapon" are blank when they should not...
           weapons_restrictions = sanitize_weapon_restriction(f_skill)
-          if weapons_restrictions == INVALID_WEAPONS_RESTRICTIONS && s3
-            weapons_restrictions =
-              if category == SKILL_CAT_SACRED_SEAL
-                (
-                  s3.all_skills_by_id[skill[:id]] ||
-                  s3.all_skills_by_id[skill[:id].gsub(/\AS/, '')]
-                )&.dig('restrictions', 'weapons')
-              else
-                s3.all_skills_by_id[skill[:id]]&.dig('restrictions', 'weapons')
-              end
-          end
 
           is_prf = f_skill['Exclusive'] == '1'
 
@@ -310,77 +286,6 @@ module Scrappers
           end
         end
 
-        def skill_descriptions_as_json
-          (relevant_skills + relevant_seals).map { |skill| skill_description_as_json(skill) }.compact +
-            custom_skills_owners(:bis).map do |category, _hero, owner, desc|
-              custom_skill_desc_as_json(custom_id(category, owner), desc)
-            end
-        end
-
-        def skill_description_as_json(skill)
-          full = asset_skill(skill)['Description'].presence
-          return if full.nil?
-
-          parts = full.split('<br><br>【')
-          base = parts[0].presence
-          base_keywords = parts[1..].map { |l| "【#{l}" }.presence
-
-          if (upgrade = feh_assets.all_weapon_upgrades_by_tag_id[skill[:tag_id]])
-            base_desc = upgrade['BaseDesc']
-            base_parts = base_desc.split('<br><br>【')
-            base = base_parts[0].presence
-            base_keywords = base_parts[1..].map { |l| "【#{l}" }.presence
-
-            upgrade_d = upgrade['AddedDesc']
-            upgrade_parts = upgrade_d.split('<br><br>【')
-            upgrade_desc = upgrade_parts[0].presence
-            upgrade_desc_keywords = upgrade_parts[1..].map { |l| "【#{l}" }.presence
-          end
-
-          constants[:keywords] += (base_keywords || []) + (upgrade_desc_keywords || [])
-          check_description_keywords(
-            skill[:wikiname],
-            [full, base_desc, upgrade_d],
-            (base_keywords || []) + (upgrade_desc_keywords || []),
-          )
-
-          {
-            id: skill[:id],
-            full:,
-            base:,
-            base_keywords:,
-            upgrade: upgrade_desc,
-            upgrade_keywords: upgrade_desc_keywords,
-          }.compact
-        end
-
-        def custom_skill_desc_as_json(id, full)
-          parts = full.split('<br><br>【')
-          base = parts[0].presence
-          base_keywords = parts[1..].map { |l| "【#{l}" }.presence
-
-          constants[:keywords] += base_keywords || []
-          check_description_keywords(id, [full], base_keywords || [])
-
-          {
-            id:,
-            full:,
-            base:,
-            base_keywords:,
-          }.compact
-        end
-
-        # every keyword referenced in a description (ex: "Enables【Canto (２)】")
-        # must have an exact match in the exported keywords
-        # (ex: "【Canto (2)】..." would not match because of the full-width digit)
-        def check_description_keywords(name, descriptions, keywords)
-          keyword_names = keywords.filter_map { |keyword| keyword[/\A#{KEYWORD_REGEX}/o, 1] }
-          referenced_names = descriptions.compact.flat_map { |desc| desc.scan(KEYWORD_REGEX).flatten }.uniq
-
-          missing = referenced_names - keyword_names
-          errors[:skills_with_unmatched_keywords] << [name, missing] if missing.any?
-        end
-
         def skill_availabilities_as_json
           relevant_skills.map { |skill| skill_availability_as_json(skill) } +
             custom_skills_owners(:ter).map do |category, _hero, owner, _desc|
@@ -391,7 +296,6 @@ module Scrappers
         def custom_skill_avail_as_json(id, owner)
           {
             id:,
-            owner_ids: [owner[:id]],
             is_in: obfuscate_keys(owner[:is_in]),
             self.class::OBFUSCATED_KEYS[:owner_lowest_rarity_when_obtained] =>
               obfuscate_keys(owner[:lowest_rarity].compact).presence,
@@ -400,20 +304,9 @@ module Scrappers
         end
 
         def skill_availability_as_json(skill)
-          owner_ids = []
-          skill[:owner_details]&.each do |u|
-            unit = units.all_units_by_id[u['UnitTagID']]
-            next (errors[:owner_not_found_bis] << u['UnitTagID']) if unit.nil?
-            next unless units.relevant_unit?(unit)
-
-            owner_ids << unit[:id]
-          end
-
           {
             id: skill[:id],
 
-            # (a missing ID must not make the sort raise)
-            owner_ids: owner_ids.sort_by(&:to_s),
             required_slots: skill[:prefodder]&.transform_values { |n| [1, n].max },
             is_in: obfuscate_keys(skill[:is_in]),
             self.class::OBFUSCATED_KEYS[:owner_lowest_rarity_when_obtained] =>
@@ -422,51 +315,6 @@ module Scrappers
             #   obfuscate_keys(skill[:owner_lowest_rarity_for_inheritance].compact).presence,
             divine_codes: skill[:divine_codes].compact.presence,
           }.compact
-        end
-
-        def units_skills_as_json
-          feh_assets.all_unit_skills.map { |unit_skill| unit_skill_as_json(unit_skill) }.compact +
-            custom_skills_owners(:forth).map do |category, _hero, owner, _desc|
-              custom_unit_skill_as_json(owner[:id], custom_id(category, owner))
-            end
-        end
-
-        def unit_skill_as_json(unit_skill)
-          unit = units.all_units_by_id[unit_skill['UnitTagID']]
-          if unit.nil?
-            errors[:unit_skill_without_unit] << unit_skill['UnitTagID']
-            return
-          end
-          return unless units.relevant_unit?(unit)
-
-          skill = all_skills_by_tag_id[unit_skill['SkillTagID']]
-          if skill.nil?
-            errors[:unit_skill_without_skill] << unit_skill['SkillTagID']
-            return
-          end
-          return unless relevant_skill?(skill)
-
-          # by default, `additionDate` is filled with the unit release date
-          addition_date = unit_skill['additionDate'].presence
-          release_date = units.asset_unit(unit)['ReleaseDate'].presence
-          addition_date = nil if addition_date && addition_date.to_date == release_date&.to_date
-
-          {
-            unit_id: unit[:id],
-            skill_id: skill[:id],
-            default: unit_skill['defaultRarity'].to_i,
-            unlock: unit_skill['unlockRarity'].to_i,
-            addition_date:,
-          }.compact
-        end
-
-        def custom_unit_skill_as_json(unit_id, skill_id)
-          {
-            unit_id:,
-            skill_id:,
-            default: 0,
-            unlock: 1,
-          }
         end
       end
     end

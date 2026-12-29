@@ -2,7 +2,6 @@
 
 require 'active_support'
 require 'active_support/core_ext/object/blank'
-require 'active_support/inflector/transliterate'
 require 'erb'
 
 require 'scrappers/base'
@@ -63,23 +62,8 @@ module Scrappers
         ERB::Util.url_encode(str.tr(' ', '_'))
       end
 
-      # lowercased & transliterated (ex: "Líf: Wings of Despair" => "lif: wings of despair")
-      def name_sort_key(str)
-        ActiveSupport::Inflector.transliterate(str.to_s).downcase
-      end
-
-      # sorts items by their name (cf. `name_sort_key`), then by `id`
-      def sort_by_name_then_id(items, name_key)
-        items.sort_by { |item| [name_sort_key(item[name_key]), item[:id].to_s] }
-      end
-
       def sort_by_id(items)
         items.sort_by { |item| item[:id].to_s }
-      end
-
-      # (a missing ID must not make the sort raise)
-      def sort_by_unit_id_then_skill_id(items)
-        items.sort_by { |item| [item[:unit_id].to_s, item[:skill_id].to_s] }
       end
 
       def sanitize_name(str)

@@ -59,11 +59,10 @@ RSpec.describe Scrappers::Dataset::Units do
           id: 'PID_B', abbreviated_name: 'H!PID_B', gender: 'F', **flags, is_special: true,
           release_date: '2026-10-07', theme: :halloween,
         },
-        # PID_C is not on the wiki yet: its guessed fields are only in units.json
+        # PID_C is not on the wiki yet: its fields are only guesses
         { id: 'PID_D', abbreviated_name: 'PID_D', gender: 'F', **flags },
       ],
     )
-    expect(exports['units.json'].call).to include(a_hash_including(id: 'PID_C', theme: :new_year, is_special: true))
   end
 
   it 'exports the links in units-links.json, without guessing the page on the wiki' do
@@ -75,6 +74,5 @@ RSpec.describe Scrappers::Dataset::Units do
         { id: 'PID_D', fandom_id: 'PID_D%3A_Hero' },
       ],
     )
-    expect(exports['units.json'].call.find { |x| x[:id] == 'PID_C' }).not_to have_key(:fandom_id)
   end
 end

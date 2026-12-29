@@ -5,7 +5,6 @@ require 'scrappers/dataset'
 RSpec.describe Scrappers::Dataset::Skills do
   subject(:skills) { described_class.new(dataset) }
 
-  let(:exports) { {} }
   let(:f_skill) do
     {
       'TagID' => 'SID_A', 'WikiName' => 'Fury 1', 'GroupName' => 'Fury', 'Name' => 'Fury 1', 'IconID' => 27,
@@ -18,7 +17,6 @@ RSpec.describe Scrappers::Dataset::Skills do
       Scrappers::Dataset,
       errors: Hash.new { |h, k| h[k] = [] },
       constants: Hash.new(0),
-      s3: nil,
       feh_assets: instance_double(
         Scrappers::FehAssets,
         all_skills: [f_skill],
@@ -31,15 +29,10 @@ RSpec.describe Scrappers::Dataset::Skills do
     )
   end
 
-  before do
-    allow(dataset).to receive(:export_files) { |files| exports.merge!(files) }
-  end
-
-  it 'exports the icon ID of the skills & seals in skills.json' do
+  it 'exports the icon ID of the skills & seals' do
     skills.build
-    skills.export_skills
 
-    expect(exports['skills.json'].call).to contain_exactly(
+    expect(skills.send(:skills_rows)).to contain_exactly(
       a_hash_including(id: 'SID_A', icon_id: 27),
       a_hash_including(id: 'SSID_A', icon_id: 27),
     )

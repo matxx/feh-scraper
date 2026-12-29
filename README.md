@@ -1,13 +1,17 @@
 # FEH Scrapper
 
-Extract data from the game, Fandom and Game8 and export it as JSON files.
+Extract data from Fandom, Game8 and the official pages and export it as JSON files: the ones of `scraped/` in
+[feh-data](https://github.com/matxx/feh-data). The ones which only need the files of the game are made by
+[feh-data-builder](https://github.com/matxx/feh-data-builder).
 
 ## Sources
 
-- `Scrappers::FehAssets`: the units & skills, from [feh-assets-json](https://github.com/matxx/feh-assets-json).
+- `Scrappers::FehAssets`: the units & skills (IDs, names, owners...), from
+  [feh-assets-json](https://github.com/matxx/feh-assets-json).
   It is read from `FEH_ASSETS_JSON_PATH` if set, else from the clone next to this repo if any, else it is cloned from
   GitHub in `data/`.
-- `Scrappers::Updates`: the dates of the versions, refines & remixes, from `db/updates.json`.
+- `Scrappers::Updates`: the dates of the versions, refines & remixes, from `db/updates.json` of feh-data-builder. It is
+  read from the clone next to this repo if any, else from GitHub.
 - `Scrappers::Fandom`: what the assets do not have
   - names of the pages (`fandom_id`) & images
   - units: gender, games (the assets merge some of them, ex: Three Houses & Three Hopes), release date, and the
@@ -21,7 +25,8 @@ Extract data from the game, Fandom and Game8 and export it as JSON files.
 ## Extras & links
 
 `units-extras.json` & `skills-extras.json` have the fields that only the websites know, or know better than the assets.
-They override the ones of `units.json` & `skills.json`: `false` & `null` remove a wrong guess, a missing field keeps it.
+They override the ones of `units.json` & `skills.json` of feh-data-builder: `false` & `null` remove a wrong guess, a
+missing field keeps it.
 The units not on the wiki yet are not there: their fields are guessed from the assets.
 
 `units-links.json` & `skills-links.json` have the IDs of the pages on Fandom, Game8, the official guide & FEH pass.
