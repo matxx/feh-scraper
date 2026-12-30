@@ -31,19 +31,8 @@ module Scrapers
 
       private
 
-      # the TagID can differ between the wiki & the game (ex: "PID_シャロン22025味方" vs "PID_シャロン2味方"),
-      # the IntID is then used
       def fandom_unit(person)
-        tag = person['id_tag']
-        unit = fandom.all_units_by_tag_id[tag]
-        return unit if unit
-
-        unit = fandom.all_units_by_int_id[person['id_num'].to_s]
-        return if unit.nil?
-
-        list = errors[:units_with_different_tag_id_on_wiki]
-        list << [tag, unit['TagID']] unless list.include?([tag, unit['TagID']])
-        unit
+        fandom.all_units_by_tag_id[person['id_tag']]
       end
 
       def wiki_unit_of(person)
@@ -75,8 +64,7 @@ module Scrapers
             'Name' => message("M#{tag}"),
             'Title' => message("M#{tag.sub('PID_', 'PID_HONOR_')}"),
             'WikiName' => w['WikiName'],
-            # the TagID of the wiki is kept when it differs from the game one (cf. README: TODO)
-            'TagID' => w['TagID'],
+            'TagID' => tag,
             'IntID' => person['id_num'].to_s,
             'Gender' => w['Gender'],
             'ReleaseDate' => w['ReleaseDate'],
@@ -111,7 +99,7 @@ module Scrapers
           person_skills(person).map do |tag, rarity|
             skill = skills_by_tag[tag]
             {
-              'UnitTagID' => w['TagID'],
+              'UnitTagID' => person['id_tag'],
               'SkillTagID' => tag,
               'unlockRarity' => rarity.to_s,
               'additionDate' => unit_skill_addition_date(person, skill) || w['ReleaseDate'],

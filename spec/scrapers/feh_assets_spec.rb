@@ -12,14 +12,13 @@ RSpec.describe Scrapers::FehAssets do
     instance_double(
       Scrapers::Fandom,
       all_units_by_tag_id: { 'PID_A' => f_unit },
-      all_units_by_int_id: { '1' => f_unit },
       all_skills_by_tag_id: { 'SID_剣' => { 'WikiName' => 'Sword', 'GroupName' => 'Sword' } },
     )
   end
   let(:updates) { instance_double(Scrapers::Updates, remix_date: nil) }
   let(:f_unit) do
     {
-      'Page' => 'Ann: Hero', 'WikiName' => 'Ann Hero', 'TagID' => 'PID_A', 'IntID' => '1', 'Gender' => 'Female',
+      'Page' => 'Ann: Hero', 'WikiName' => 'Ann Hero', 'TagID' => 'PID_A', 'Gender' => 'Female',
       'ReleaseDate' => '2026-12-08', 'Properties' => 'ghb,duo,resplendent',
     }
   end
