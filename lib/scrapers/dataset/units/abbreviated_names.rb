@@ -117,6 +117,7 @@ module Scrapers
             ## seasonals
 
             case unit[:theme]
+
             ### recurring
             when self.class::THEME_NEW_YEAR
               return "NY!#{name}"
@@ -133,7 +134,6 @@ module Scrapers
             when self.class::THEME_WEDDING
               return "Gr!#{name}" if f_unit['Gender']&.start_with?('M')
               return "Br!#{name}" if f_unit['Gender']&.start_with?('F')
-
               return "We!#{name}"
             when self.class::THEME_SUMMER
               return "Su!#{name}"
@@ -145,6 +145,7 @@ module Scrapers
               return "N!#{name}"
             when self.class::THEME_WINTER
               return "W!#{name}"
+
             ### other
             when self.class::THEME_DANCE
               return "Da!#{name}"
