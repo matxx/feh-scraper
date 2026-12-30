@@ -39,10 +39,6 @@ They are never guessed.
 
 1. reverse engineer FEH exchanges ? (<https://www.reddit.com/r/FireEmblemHeroes/comments/6oqm74/network_decoding_of_feheroes_data/>)
 
-1. unit IDs: when the TagID of a unit differs between the wiki & the game, the export keeps the wiki one
-   (listed in the errors as `units_with_different_tag_id_on_wiki`), to switch to the game one later
-   - Sharena: Borrowed Divinity: `PID_シャロン22025味方` (wiki) vs `PID_シャロン2味方` (game)
-
 ### QoL
 
 ### Fixes

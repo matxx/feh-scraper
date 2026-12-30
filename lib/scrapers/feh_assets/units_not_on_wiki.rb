@@ -22,7 +22,6 @@ module Scrapers
             'Page' => page,
             'WikiName' => fandom.unit_pagename_to_wikiname(page),
             'TagID' => person['id_tag'],
-            'IntID' => person['id_num'].to_s,
             'ReleaseDate' => game_unit_release_date(person)&.iso8601,
             'Properties' => seasonal?(person) ? 'special' : '',
           }
