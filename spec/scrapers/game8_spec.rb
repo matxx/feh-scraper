@@ -108,6 +108,40 @@ RSpec.describe Scrapers::Game8 do
     end
   end
 
+  # ex: "Dream Deliverer+" has no page, the index links to the one of "Dream Deliverer"
+  describe 'a skill without its own page' do
+    let(:base) { { 'game8_id' => '5', 'game8_name' => 'Base', 'game8_rating' => '9.5' } }
+    let(:plus) { { 'game8_id' => '5', 'game8_name' => 'Base+', 'game8_rating' => '9.9' } }
+    let(:detailed) { JSON.parse(files['game8/json/detailed/skills_c.json']) }
+
+    before do
+      allow(game8).to receive(:page_ids).and_return({ skills_c: 'c' })
+      allow(game8).to receive(:extract_list) { [base, plus] }
+      allow(game8).to receive(:fetch_game8_html).and_return('html')
+      allow(game8).to receive(:extract_item) { |_kind, _html, item| item.merge('game8_grade' => 'S') }
+    end
+
+    it 'has the rating of the index, without the grade of the page' do
+      game8.scrape_pages
+      game8.scrape_items
+
+      expect(detailed).to eq(
+        [base.merge('game8_grade' => 'S'), plus.merge('game8_grade' => nil, 'category' => 'skills_c')],
+      )
+    end
+
+    it 'does not refresh the page at each scrape' do
+      2.times do
+        game8.scrape_pages
+        game8.scrape_items
+      end
+
+      # the index & the page, only once
+      expect(game8).to have_received(:fetch_game8_html).twice
+      expect(detailed.map { |item| item['game8_rating'] }).to eq(['9.5', '9.9'])
+    end
+  end
+
   describe '#rating_changed?' do
     it 'detects the changes of grade of the sacred seals' do
       expect(game8.rating_changed?({ 'game8_grade' => 'S' }, { 'game8_grade' => 'A' })).to be(true)

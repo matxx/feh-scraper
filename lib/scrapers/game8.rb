@@ -133,6 +133,7 @@ module Scrapers
         # list += (missing_page_ids[kind] - ids).map { |id| { 'game8_id' => id } } if missing_page_ids[kind]
 
         outdated_ids = outdated_page_ids(kind, list)
+        seen_ids = Set.new
 
         list.each do |item|
           if item['game8_id'].nil?
@@ -143,6 +144,8 @@ module Scrapers
             }
             next
           end
+
+          next unless seen_ids.add?(item['game8_id']) # cf. `item_without_page`
 
           html_path = page_html_key(kind, item['game8_id'])
           outdated = outdated_ids.include?(item['game8_id'])
@@ -181,12 +184,12 @@ module Scrapers
       detailed_path = "#{data_json_path}/detailed/#{kind}.json"
       return [] unless file_exist?(detailed_path)
 
-      cached_by_id = JSON.parse(file_read(detailed_path)).to_h { |item| [item['game8_id'], item] }
+      cached_by_id = JSON.parse(file_read(detailed_path)).group_by { |item| item['game8_id'] }.transform_values(&:first)
       ids =
-        list.filter_map do |item|
+        list.uniq { |item| item['game8_id'] }.filter_map do |item|
           cached = cached_by_id[item['game8_id']]
           item['game8_id'] if item['game8_id'] && cached && rating_changed?(item, cached)
-        end.uniq
+        end
       logger.info "-- refreshing pages because rating changed : #{kind} - #{ids.join(', ')}" if ids.any?
 
       ids
@@ -197,6 +200,12 @@ module Scrapers
         value = index_item[key]
         value && !value.empty? && value != cached_item[key]
       end
+    end
+
+    # some skills have no page, the index links them to the page of another skill, listed before them
+    # (ex: "Dream Deliverer+" => "Dream Deliverer"): only the data of the index is about them
+    def item_without_page(kind, item)
+      { 'game8_grade' => nil }.merge(item, 'category' => kind.to_s)
     end
 
     # returns nil on 404 when allow_not_found (page not released yet)
@@ -242,7 +251,7 @@ module Scrapers
           logger.info "-- file exists, retrieving previously extracted pages : #{final_file_name}"
 
           JSON.parse(file_read(final_file_name)).each do |item|
-            data_by_page_id[item['game8_id']] = item
+            data_by_page_id[item['game8_id']] ||= item
           end
         end
 
@@ -260,11 +269,14 @@ module Scrapers
         # ids = list.map { |item| item['game8_id'] }
         # list += (missing_page_ids[kind] - ids).map { |id| { 'game8_id' => id } } if missing_page_ids[kind]
 
+        seen_ids = Set.new
         items = list.map do |item|
           if item['game8_id'].nil?
             logger.warn "-- skipping extract because no page ID : #{kind} - #{item['game8_name']}"
             next
           end
+
+          next item_without_page(kind, item) unless seen_ids.add?(item['game8_id'])
 
           suffix = "#{kind} - #{item['game8_id']} - #{item['game8_name']}"
 
