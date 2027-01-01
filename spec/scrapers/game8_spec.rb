@@ -75,6 +75,23 @@ RSpec.describe Scrapers::Game8 do
       expect(JSON.parse(files[detailed_path])).to eq([unit('1', '9.9'), unit('2', '9.0')])
     end
 
+    # ex: "Dream Deliverer+" has no page, the index links to the one of "Dream Deliverer"
+    it 'reports the items which share the same link & does not refresh their page, in any order' do
+      shared = [unit('2', '9.0').merge('game8_name' => 'Base'), unit('2', '9.9').merge('game8_name' => 'Base+')]
+
+      [shared, shared.reverse].each do |items|
+        game8.errors.clear
+        files.delete_if { |path, _| path.include?('/index/') }
+        list.replace([unit('1', '9.9'), *items])
+        game8.scrape_pages
+
+        expect(fetched).to be_empty
+        expect(game8.errors[:shared_links]).to contain_exactly(
+          hash_including(kind: :units_red, page_id: '2', game8_names: items.map { |item| item['game8_name'] }),
+        )
+      end
+    end
+
     it 'fetches nothing when the index has no rating' do
       list.replace([unit('1', nil), unit('2', '')])
       game8.scrape_pages
@@ -105,40 +122,6 @@ RSpec.describe Scrapers::Game8 do
 
       expect(JSON.parse(files['game8/json/detailed/skills_a.json'])).to eq([passive])
       expect(JSON.parse(files['game8/json/detailed/skills_s.json'])).to eq([seal.merge('category' => 'skills_s')])
-    end
-  end
-
-  # ex: "Dream Deliverer+" has no page, the index links to the one of "Dream Deliverer"
-  describe 'a skill without its own page' do
-    let(:base) { { 'game8_id' => '5', 'game8_name' => 'Base', 'game8_rating' => '9.5' } }
-    let(:plus) { { 'game8_id' => '5', 'game8_name' => 'Base+', 'game8_rating' => '9.9' } }
-    let(:detailed) { JSON.parse(files['game8/json/detailed/skills_c.json']) }
-
-    before do
-      allow(game8).to receive(:page_ids).and_return({ skills_c: 'c' })
-      allow(game8).to receive(:extract_list) { [base, plus] }
-      allow(game8).to receive(:fetch_game8_html).and_return('html')
-      allow(game8).to receive(:extract_item) { |_kind, _html, item| item.merge('game8_grade' => 'S') }
-    end
-
-    it 'has the rating of the index, without the grade of the page' do
-      game8.scrape_pages
-      game8.scrape_items
-
-      expect(detailed).to eq(
-        [base.merge('game8_grade' => 'S'), plus.merge('game8_grade' => nil, 'category' => 'skills_c')],
-      )
-    end
-
-    it 'does not refresh the page at each scrape' do
-      2.times do
-        game8.scrape_pages
-        game8.scrape_items
-      end
-
-      # the index & the page, only once
-      expect(game8).to have_received(:fetch_game8_html).twice
-      expect(detailed.map { |item| item['game8_rating'] }).to eq(['9.5', '9.9'])
     end
   end
 
