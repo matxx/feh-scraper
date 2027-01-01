@@ -132,7 +132,8 @@ module Scrapers
         # ids = list.map { |item| item['game8_id'] }
         # list += (missing_page_ids[kind] - ids).map { |id| { 'game8_id' => id } } if missing_page_ids[kind]
 
-        delete_outdated_pages(kind, list)
+        outdated_ids = outdated_page_ids(kind, list)
+        refreshed_ids = []
 
         list.each do |item|
           if item['game8_id'].nil?
@@ -145,7 +146,8 @@ module Scrapers
           end
 
           html_path = page_html_key(kind, item['game8_id'])
-          if file_exist?(html_path)
+          outdated = outdated_ids.include?(item['game8_id'])
+          if file_exist?(html_path) && !outdated
             logger.debug "-- skipping fetch because file exists : #{html_path}"
             next
           end
@@ -160,7 +162,10 @@ module Scrapers
           end
 
           file_write(html_path, html)
+          refreshed_ids << item['game8_id'] if outdated
         end
+
+        forget_extracted_pages(kind, refreshed_ids)
       end
 
       if errors[:extract_list].any?
@@ -174,22 +179,28 @@ module Scrapers
     # the pages are cached forever but the index pages are fetched at each scrape:
     # a rating which differs on the index means that the page must be fetched & extracted again
     # (weapons & X skills have no rating on their index, so their changes are not detected)
-    def delete_outdated_pages(kind, list)
+    def outdated_page_ids(kind, list)
       detailed_path = "#{data_json_path}/detailed/#{kind}.json"
-      return unless file_exist?(detailed_path)
+      return [] unless file_exist?(detailed_path)
 
-      detailed = JSON.parse(file_read(detailed_path))
-      detailed_by_id = detailed.to_h { |item| [item['game8_id'], item] }
-      outdated_ids =
+      cached_by_id = JSON.parse(file_read(detailed_path)).to_h { |item| [item['game8_id'], item] }
+      ids =
         list.filter_map do |item|
-          cached = detailed_by_id[item['game8_id']]
+          cached = cached_by_id[item['game8_id']]
           item['game8_id'] if item['game8_id'] && cached && rating_changed?(item, cached)
         end.uniq
-      return if outdated_ids.empty?
+      logger.info "-- refreshing pages because rating changed : #{kind} - #{ids.join(', ')}" if ids.any?
 
-      logger.info "-- refreshing pages because rating changed : #{kind} - #{outdated_ids.join(', ')}"
-      outdated_ids.each { |page_id| delete_page_files_from_kind(kind, page_id) }
-      kept = detailed.reject { |item| outdated_ids.include?(item['game8_id']) }
+      ids
+    end
+
+    # only once the new pages are saved, to keep the previous data when a page can not be fetched
+    def forget_extracted_pages(kind, page_ids)
+      return if page_ids.empty?
+
+      page_ids.each { |page_id| delete_page_json_file_from_kind(kind, page_id) }
+      detailed_path = "#{data_json_path}/detailed/#{kind}.json"
+      kept = JSON.parse(file_read(detailed_path)).reject { |item| page_ids.include?(item['game8_id']) }
       file_write(detailed_path, JSON.pretty_generate(kept))
     end
 
@@ -235,9 +246,9 @@ module Scrapers
 
     # extracts the data of each unit/skill page (skipped when already on s3) into `all_units` & `all_skills`
     def scrape_items
-      data_by_page_id = {}
-
       page_ids.each do |kind, page_id|
+        # by kind, because a sacred seal & a passive skill can share the same page
+        data_by_page_id = {}
         final_file_name = "#{data_json_path}/detailed/#{kind}.json"
         if file_exist?(final_file_name)
           logger.info "-- file exists, retrieving previously extracted pages : #{final_file_name}"
