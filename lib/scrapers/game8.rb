@@ -132,6 +132,8 @@ module Scrapers
         # ids = list.map { |item| item['game8_id'] }
         # list += (missing_page_ids[kind] - ids).map { |id| { 'game8_id' => id } } if missing_page_ids[kind]
 
+        outdated_ids = outdated_page_ids(kind, list)
+
         list.each do |item|
           if item['game8_id'].nil?
             logger.warn "-- skipping fetch because no page ID : #{kind} - #{item['game8_name']}"
@@ -143,7 +145,8 @@ module Scrapers
           end
 
           html_path = page_html_key(kind, item['game8_id'])
-          if file_exist?(html_path)
+          outdated = outdated_ids.include?(item['game8_id'])
+          if file_exist?(html_path) && !outdated
             logger.debug "-- skipping fetch because file exists : #{html_path}"
             next
           end
@@ -158,6 +161,8 @@ module Scrapers
           end
 
           file_write(html_path, html)
+          # extracted again by `scrape_items`, which keeps the previous data if it fails
+          delete_page_json_file_from_kind(kind, item['game8_id']) if outdated
         end
       end
 
@@ -167,6 +172,31 @@ module Scrapers
       end
 
       nil
+    end
+
+    # the pages are cached forever but the index pages are fetched at each scrape:
+    # a rating which differs on the index means that the page must be fetched & extracted again
+    # (weapons & X skills have no rating on their index, so their changes are not detected)
+    def outdated_page_ids(kind, list)
+      detailed_path = "#{data_json_path}/detailed/#{kind}.json"
+      return [] unless file_exist?(detailed_path)
+
+      cached_by_id = JSON.parse(file_read(detailed_path)).to_h { |item| [item['game8_id'], item] }
+      ids =
+        list.filter_map do |item|
+          cached = cached_by_id[item['game8_id']]
+          item['game8_id'] if item['game8_id'] && cached && rating_changed?(item, cached)
+        end.uniq
+      logger.info "-- refreshing pages because rating changed : #{kind} - #{ids.join(', ')}" if ids.any?
+
+      ids
+    end
+
+    def rating_changed?(index_item, cached_item)
+      ['game8_rating', 'game8_grade'].any? do |key|
+        value = index_item[key]
+        value && !value.empty? && value != cached_item[key]
+      end
     end
 
     # returns nil on 404 when allow_not_found (page not released yet)
@@ -204,9 +234,9 @@ module Scrapers
 
     # extracts the data of each unit/skill page (skipped when already on s3) into `all_units` & `all_skills`
     def scrape_items
-      data_by_page_id = {}
-
       page_ids.each do |kind, page_id|
+        # by kind, because a sacred seal & a passive skill can share the same page
+        data_by_page_id = {}
         final_file_name = "#{data_json_path}/detailed/#{kind}.json"
         if file_exist?(final_file_name)
           logger.info "-- file exists, retrieving previously extracted pages : #{final_file_name}"
@@ -238,19 +268,21 @@ module Scrapers
 
           suffix = "#{kind} - #{item['game8_id']} - #{item['game8_name']}"
 
-          if data_by_page_id[item['game8_id']]
+          json_path = page_json_key(kind, item['game8_id'])
+          previous = data_by_page_id[item['game8_id']]
+          # the JSON of a page is deleted when the page is refreshed
+          if previous && file_exist?(json_path)
             logger.debug "-- skipping extract because already extracted : #{suffix}"
-            next data_by_page_id[item['game8_id']]
+            next previous
           end
 
           html_path = page_html_key(kind, item['game8_id'])
           unless file_exist?(html_path)
             errors[:page_not_released_yet] << html_path
             logger.warn "-- skipping extract because file does not exist : #{suffix} (#{html_path})"
-            next
+            next previous
           end
 
-          json_path = page_json_key(kind, item['game8_id'])
           if file_exist?(json_path)
             logger.debug "-- skipping extract because already done : #{suffix}"
             JSON.parse(file_read(json_path))
@@ -272,7 +304,7 @@ module Scrapers
                   error: e.message,
                   backtrace: e.backtrace,
                 }
-                next
+                next previous
               end
             file_write(json_path, JSON.pretty_generate(json))
             json
