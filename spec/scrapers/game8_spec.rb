@@ -44,7 +44,26 @@ RSpec.describe Scrapers::Game8 do
       expect(files['game8/html/units_red/2.html']).to eq('old html')
       expect(files).not_to have_key('game8/json/units_red/1.json')
       expect(files).to have_key('game8/json/units_red/2.json')
-      expect(JSON.parse(files[detailed_path])).to eq([unit('2', '9.0')])
+    end
+
+    it 'exports the new rating of a refreshed page' do
+      allow(game8).to receive(:extract_item) { |_kind, _html, item| item }
+      game8.scrape_pages
+      game8.scrape_items
+
+      expect(JSON.parse(files[detailed_path])).to eq([unit('1', '9.5'), unit('2', '9.0')])
+    end
+
+    it 'keeps the previous data & retries at the next scrape when the new page can not be extracted' do
+      allow(game8).to receive(:extract_item).and_raise('para not found')
+      game8.scrape_pages
+      game8.scrape_items
+
+      expect(JSON.parse(files[detailed_path])).to eq([unit('1', '9.9'), unit('2', '9.0')])
+      expect(game8.errors[:extract_item].size).to eq(1)
+
+      game8.scrape_pages
+      expect(fetched).to eq(['1', '1'])
     end
 
     it 'keeps the cached data when the page is not found anymore' do
@@ -80,6 +99,7 @@ RSpec.describe Scrapers::Game8 do
       files['game8/json/index/a.skills_a.json'] = JSON.generate([passive])
       files['game8/json/index/s.skills_s.json'] = JSON.generate([seal])
       files['game8/json/detailed/skills_a.json'] = JSON.generate([passive])
+      files['game8/json/skills_a/4.json'] = JSON.generate(passive)
       files['game8/html/skills_s/4.html'] = 'html'
       game8.scrape_items
 

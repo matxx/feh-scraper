@@ -133,7 +133,6 @@ module Scrapers
         # list += (missing_page_ids[kind] - ids).map { |id| { 'game8_id' => id } } if missing_page_ids[kind]
 
         outdated_ids = outdated_page_ids(kind, list)
-        refreshed_ids = []
 
         list.each do |item|
           if item['game8_id'].nil?
@@ -162,10 +161,9 @@ module Scrapers
           end
 
           file_write(html_path, html)
-          refreshed_ids << item['game8_id'] if outdated
+          # extracted again by `scrape_items`, which keeps the previous data if it fails
+          delete_page_json_file_from_kind(kind, item['game8_id']) if outdated
         end
-
-        forget_extracted_pages(kind, refreshed_ids)
       end
 
       if errors[:extract_list].any?
@@ -192,16 +190,6 @@ module Scrapers
       logger.info "-- refreshing pages because rating changed : #{kind} - #{ids.join(', ')}" if ids.any?
 
       ids
-    end
-
-    # only once the new pages are saved, to keep the previous data when a page can not be fetched
-    def forget_extracted_pages(kind, page_ids)
-      return if page_ids.empty?
-
-      page_ids.each { |page_id| delete_page_json_file_from_kind(kind, page_id) }
-      detailed_path = "#{data_json_path}/detailed/#{kind}.json"
-      kept = JSON.parse(file_read(detailed_path)).reject { |item| page_ids.include?(item['game8_id']) }
-      file_write(detailed_path, JSON.pretty_generate(kept))
     end
 
     def rating_changed?(index_item, cached_item)
@@ -280,19 +268,21 @@ module Scrapers
 
           suffix = "#{kind} - #{item['game8_id']} - #{item['game8_name']}"
 
-          if data_by_page_id[item['game8_id']]
+          json_path = page_json_key(kind, item['game8_id'])
+          previous = data_by_page_id[item['game8_id']]
+          # the JSON of a page is deleted when the page is refreshed
+          if previous && file_exist?(json_path)
             logger.debug "-- skipping extract because already extracted : #{suffix}"
-            next data_by_page_id[item['game8_id']]
+            next previous
           end
 
           html_path = page_html_key(kind, item['game8_id'])
           unless file_exist?(html_path)
             errors[:page_not_released_yet] << html_path
             logger.warn "-- skipping extract because file does not exist : #{suffix} (#{html_path})"
-            next
+            next previous
           end
 
-          json_path = page_json_key(kind, item['game8_id'])
           if file_exist?(json_path)
             logger.debug "-- skipping extract because already done : #{suffix}"
             JSON.parse(file_read(json_path))
@@ -314,7 +304,7 @@ module Scrapers
                   error: e.message,
                   backtrace: e.backtrace,
                 }
-                next
+                next previous
               end
             file_write(json_path, JSON.pretty_generate(json))
             json
