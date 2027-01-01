@@ -132,6 +132,8 @@ module Scrapers
         # ids = list.map { |item| item['game8_id'] }
         # list += (missing_page_ids[kind] - ids).map { |id| { 'game8_id' => id } } if missing_page_ids[kind]
 
+        delete_outdated_pages(kind, list)
+
         list.each do |item|
           if item['game8_id'].nil?
             logger.warn "-- skipping fetch because no page ID : #{kind} - #{item['game8_name']}"
@@ -167,6 +169,35 @@ module Scrapers
       end
 
       nil
+    end
+
+    # the pages are cached forever but the index pages are fetched at each scrape:
+    # a rating which differs on the index means that the page must be fetched & extracted again
+    # (weapons & X skills have no rating on their index, so their changes are not detected)
+    def delete_outdated_pages(kind, list)
+      detailed_path = "#{data_json_path}/detailed/#{kind}.json"
+      return unless file_exist?(detailed_path)
+
+      detailed = JSON.parse(file_read(detailed_path))
+      detailed_by_id = detailed.to_h { |item| [item['game8_id'], item] }
+      outdated_ids =
+        list.filter_map do |item|
+          cached = detailed_by_id[item['game8_id']]
+          item['game8_id'] if item['game8_id'] && cached && rating_changed?(item, cached)
+        end.uniq
+      return if outdated_ids.empty?
+
+      logger.info "-- refreshing pages because rating changed : #{kind} - #{outdated_ids.join(', ')}"
+      outdated_ids.each { |page_id| delete_page_files_from_kind(kind, page_id) }
+      kept = detailed.reject { |item| outdated_ids.include?(item['game8_id']) }
+      file_write(detailed_path, JSON.pretty_generate(kept))
+    end
+
+    def rating_changed?(index_item, cached_item)
+      ['game8_rating', 'game8_grade'].any? do |key|
+        value = index_item[key]
+        value && !value.empty? && value != cached_item[key]
+      end
     end
 
     # returns nil on 404 when allow_not_found (page not released yet)
