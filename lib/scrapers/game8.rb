@@ -132,7 +132,10 @@ module Scrapers
         # ids = list.map { |item| item['game8_id'] }
         # list += (missing_page_ids[kind] - ids).map { |id| { 'game8_id' => id } } if missing_page_ids[kind]
 
-        outdated_ids = outdated_page_ids(kind, list)
+        outdated_ids = outdated_page_ids(kind, list) - shared_page_ids(kind, list)
+        if outdated_ids.any?
+          logger.info "-- refreshing pages because rating changed : #{kind} - #{outdated_ids.join(', ')}"
+        end
 
         list.each do |item|
           if item['game8_id'].nil?
@@ -182,14 +185,23 @@ module Scrapers
       return [] unless file_exist?(detailed_path)
 
       cached_by_id = JSON.parse(file_read(detailed_path)).to_h { |item| [item['game8_id'], item] }
-      ids =
-        list.filter_map do |item|
-          cached = cached_by_id[item['game8_id']]
-          item['game8_id'] if item['game8_id'] && cached && rating_changed?(item, cached)
-        end.uniq
-      logger.info "-- refreshing pages because rating changed : #{kind} - #{ids.join(', ')}" if ids.any?
+      list.filter_map do |item|
+        cached = cached_by_id[item['game8_id']]
+        item['game8_id'] if item['game8_id'] && cached && rating_changed?(item, cached)
+      end.uniq
+    end
 
-      ids
+    # some skills have no page, the index links them to the page of another skill
+    # (ex: "Dream Deliverer+" => "Dream Deliverer"): no way to know which one the page is about
+    def shared_page_ids(kind, list)
+      shared = list.group_by { |item| item['game8_id'] }.select { |id, items| id && items.size > 1 }
+      shared.each do |page_id, items|
+        names = items.map { |item| item['game8_name'] }
+        logger.error "---- multiple items share the same link : #{kind} - #{page_id} - #{names.join(', ')}"
+        errors[:shared_links] << { kind:, page_id:, url: game8_url(page_id), game8_names: names }
+      end
+
+      shared.keys
     end
 
     def rating_changed?(index_item, cached_item)

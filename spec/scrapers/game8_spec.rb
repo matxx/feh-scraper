@@ -75,6 +75,23 @@ RSpec.describe Scrapers::Game8 do
       expect(JSON.parse(files[detailed_path])).to eq([unit('1', '9.9'), unit('2', '9.0')])
     end
 
+    # ex: "Dream Deliverer+" has no page, the index links to the one of "Dream Deliverer"
+    it 'reports the items which share the same link & does not refresh their page, in any order' do
+      shared = [unit('2', '9.0').merge('game8_name' => 'Base'), unit('2', '9.9').merge('game8_name' => 'Base+')]
+
+      [shared, shared.reverse].each do |items|
+        game8.errors.clear
+        files.delete_if { |path, _| path.include?('/index/') }
+        list.replace([unit('1', '9.9'), *items])
+        game8.scrape_pages
+
+        expect(fetched).to be_empty
+        expect(game8.errors[:shared_links]).to contain_exactly(
+          hash_including(kind: :units_red, page_id: '2', game8_names: items.map { |item| item['game8_name'] }),
+        )
+      end
+    end
+
     it 'fetches nothing when the index has no rating' do
       list.replace([unit('1', nil), unit('2', '')])
       game8.scrape_pages
