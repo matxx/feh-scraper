@@ -34,7 +34,15 @@ module Scrapers
     include Scrapers::FehAssets::UnitsNotOnWiki
 
     # the assets
-    attr_reader :persons_by_update, :persons_by_tag, :skills_by_tag, :seals, :resplendent_tags, :messages
+    attr_reader(
+      :persons_by_update,
+      :persons_by_tag,
+      :skills_by_tag,
+      :captain_skills,
+      :seals,
+      :resplendent_tags,
+      :messages,
+    )
 
     # the rows
     attr_reader(
@@ -46,6 +54,7 @@ module Scrapers
       :all_skills,
       :all_skills_by_tag_id,
       :all_sacred_seal_costs,
+      :all_captain_skills,
     )
 
     attr_reader :logger, :errors, :fandom, :updates
@@ -141,6 +150,7 @@ module Scrapers
       @persons_by_update = load_files('Common/SRPG/Person')
       @persons_by_tag = persons_by_update.flatten.index_by { |x| x['id_tag'] }
       @skills_by_tag = load_list('Common/SRPG/Skill').index_by { |x| x['id_tag'] }
+      @captain_skills = load_list('Common/SRPG/RealTimePvP/CaptainSkill')
       @seals = load_list('Common/SRPG/SkillAccessory')
       @resplendent_tags = load_list('Common/SubscriptionCostume').to_set { |x| x['hero_id'] }
       @messages = load_list('USEN/Message/Data').to_h { |x| [x['key'], x['value']] }
@@ -163,6 +173,7 @@ module Scrapers
       @all_skills = skills_rows
       @all_skills_by_tag_id = all_skills.index_by { |x| x['TagID'] }
       @all_sacred_seal_costs = sacred_seal_costs_rows
+      @all_captain_skills = captain_skills_rows
 
       nil
     end

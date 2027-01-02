@@ -2,7 +2,7 @@
 
 module Scrapers
   class FehAssets < Base
-    # rows of the tables about the skills: Skills, SacredSealCosts
+    # rows of the tables about the skills: Skills, SacredSealCosts, and the captain skills
     module Skills
       private
 
@@ -90,6 +90,19 @@ module Scrapers
           tag = seal['id_tag']
           # (the placeholder "SID_無し" has no name)
           { 'TagID' => tag } if message(skills_by_tag[tag]&.dig('name_id'))
+        end
+      end
+
+      # the captain skills of Summoner Duels: they are not in the files of the other skills, and no unit has them
+      def captain_skills_rows
+        captain_skills.filter_map do |skill|
+          tag = skill['id_tag']
+          name = message("MID_REALTIME_PVP_SKILL_#{tag}")
+          # (the placeholder "無し" has no name)
+          next if name.nil?
+
+          # (the page can have another name, ex: "Rallying Cry (Captain Skill)")
+          { 'TagID' => tag, 'Name' => name, 'Page' => fandom.all_captain_skills_by_name.dig(name, 'Page') }
         end
       end
     end

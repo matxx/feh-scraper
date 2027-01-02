@@ -7,6 +7,7 @@ require 'scrapers/fandom'
 require 'scrapers/dataset/collection'
 require 'scrapers/dataset/skills/categories'
 require 'scrapers/dataset/skills/availabilities'
+require 'scrapers/dataset/skills/captains'
 require 'scrapers/dataset/skills/exports'
 require 'scrapers/dataset/skills/external_ids'
 require 'scrapers/dataset/skills/extras'
@@ -23,6 +24,7 @@ module Scrapers
     # are kept apart (`all_seals`) since a seal can have the same TagID as a skill
     class Skills < Collection
       include Scrapers::Dataset::Skills::Availabilities
+      include Scrapers::Dataset::Skills::Captains
       include Scrapers::Dataset::Skills::Exports
       include Scrapers::Dataset::Skills::ExternalIds
       include Scrapers::Dataset::Skills::Extras
@@ -68,7 +70,7 @@ module Scrapers
       def relevant_skill?(skill)
         f_skill = asset_skill(skill)
 
-        # do not export captain skills
+        # the captain skills are not units' skills (cf. `Captains`)
         return false if skill[:category] == SKILL_CAT_CAPTAIN
         # do not export enemy only skills
         return false if f_skill['Properties']&.include?('enemy_only')
