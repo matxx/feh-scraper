@@ -16,6 +16,8 @@ module Scrapers
         skills_c: '265418', # https://game8.co/games/fire-emblem-heroes/archives/265418
         skills_s: '267543', # https://game8.co/games/fire-emblem-heroes/archives/267543
         skills_x: '430372', # https://game8.co/games/fire-emblem-heroes/archives/430372
+        # captain skills (not scraped: they have no page of their own, the links of the index point to itself)
+        # https://game8.co/games/fire-emblem-heroes/archives/422652
       }.freeze
 
       # TODO: remove me

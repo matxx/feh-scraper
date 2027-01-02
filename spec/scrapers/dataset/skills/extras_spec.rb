@@ -28,6 +28,12 @@ RSpec.describe Scrapers::Dataset::Skills do
       f_skill('SID_OLD', true), f_skill('SID_NEW', false), f_skill('SID_UPDATE', false), f_skill('SID_SHARED', false),
     ]
   end
+  let(:f_captains) do
+    [
+      { 'TagID' => '叱咤激励', 'Name' => 'Rallying Cry', 'Page' => 'Rallying Cry (Captain Skill)' },
+      { 'TagID' => '多情多感', 'Name' => 'Tenderhearted', 'Page' => nil },
+    ]
+  end
   let(:dataset) do
     instance_double(
       Scrapers::Dataset,
@@ -38,6 +44,7 @@ RSpec.describe Scrapers::Dataset::Skills do
         all_skills: f_skills,
         all_skills_by_tag_id: f_skills.index_by { |x| x['TagID'] },
         all_sacred_seal_costs: [],
+        all_captain_skills: f_captains,
       ),
     )
   end
@@ -79,6 +86,7 @@ RSpec.describe Scrapers::Dataset::Skills do
   it 'exports the links in skills-links.json, without guessing the page on the wiki' do
     expect(exports['skills-links.json'].call).to eq(
       [
+        { id: 'CAPTAIN_叱咤激励', fandom_id: 'Rallying_Cry_%28Captain_Skill%29' },
         { id: 'EMBLEM_PID_OLD', fandom_id: 'Old%3A_Hero' },
         { id: 'SID_OLD', game8_id: '123', fandom_id: 'SID_OLD' },
       ],

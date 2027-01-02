@@ -20,7 +20,8 @@ module Scrapers
         def skills_links_as_json
           links =
             (relevant_skills + relevant_seals).map { |skill| skill_links_as_json(skill) } +
-            custom_skills.map { |id, owner| custom_skill_links_as_json(id, owner) }
+            custom_skills.map { |id, owner| custom_skill_links_as_json(id, owner) } +
+            captain_links_as_json
           links.map(&:compact).select { |row| row.size > 1 }
         end
 

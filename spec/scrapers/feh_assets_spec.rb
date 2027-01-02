@@ -13,6 +13,7 @@ RSpec.describe Scrapers::FehAssets do
       Scrapers::Fandom,
       all_units_by_tag_id: { 'PID_A' => f_unit },
       all_skills_by_tag_id: { 'SID_剣' => { 'WikiName' => 'Sword', 'GroupName' => 'Sword' } },
+      all_captain_skills_by_name: { 'Rallying Cry' => { 'Page' => 'Rallying Cry (Captain Skill)' } },
     )
   end
   let(:updates) { instance_double(Scrapers::Updates, remix_date: nil) }
@@ -48,10 +49,14 @@ RSpec.describe Scrapers::FehAssets do
     write('Common/SRPG/Person', [person, person.merge('id_tag' => 'PID_無し', 'id_num' => 0)])
     write('Common/SRPG/Skill', [skill])
     write('Common/SRPG/SkillAccessory', [])
+    write('Common/SRPG/RealTimePvP/CaptainSkill', ['無し', '叱咤激励', '多情多感'].map { |id_tag| { id_tag: } })
     write('Common/SubscriptionCostume', [])
     write(
       'USEN/Message/Data',
-      { 'MPID_A' => 'Ann', 'MPID_HONOR_A' => 'Hero', 'MSID_剣' => 'Sword' }
+      {
+        'MPID_A' => 'Ann', 'MPID_HONOR_A' => 'Hero', 'MSID_剣' => 'Sword',
+        'MID_REALTIME_PVP_SKILL_叱咤激励' => 'Rallying Cry', 'MID_REALTIME_PVP_SKILL_多情多感' => 'Tenderhearted',
+      }
         .map { |key, value| { key:, value: } },
     )
   end
@@ -122,6 +127,17 @@ RSpec.describe Scrapers::FehAssets do
       expect(rows['PID_C']).to include('ReleaseDate' => nil)
       expect(rows['PID_C']['Properties'].split(',')).not_to include('special')
     end
+  end
+
+  it 'builds the captain skills, with their page on the wiki if any' do
+    feh_assets.scrape_everything
+
+    expect(feh_assets.all_captain_skills).to eq(
+      [
+        { 'TagID' => '叱咤激励', 'Name' => 'Rallying Cry', 'Page' => 'Rallying Cry (Captain Skill)' },
+        { 'TagID' => '多情多感', 'Name' => 'Tenderhearted', 'Page' => nil },
+      ],
+    )
   end
 
   it 'builds the skills' do

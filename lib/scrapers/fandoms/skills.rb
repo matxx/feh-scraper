@@ -10,11 +10,13 @@ module Scrapers
       attr_reader(
         :all_skills,
         :all_skills_by_tag_id,
+        :all_captain_skills_by_name,
       )
 
       def reset_all_skills!
         @all_skills = nil
         @all_skills_by_tag_id = nil
+        @all_captain_skills_by_name = nil
       end
 
       # https://feheroes.fandom.com/wiki/Special:CargoTables/Skills
@@ -28,15 +30,18 @@ module Scrapers
 
         fields = [
           # names of the page
+          '_pageName=Page',
           'GroupName',
           'WikiName',
           # to match the skills of feh-assets-json
           'TagID',
+          'Name',
           'Scategory',
         ]
         @all_skills = retrieve_all_pages('Skills', fields)
-        # captain skills share their TagID with other skills
-        skills_with_tag_id = all_skills.reject { |x| x['Scategory'] == SKILL_CAT_CAPTAIN }
+        # captain skills have no TagID, but their names are unique
+        captain_skills, skills_with_tag_id = all_skills.partition { |x| x['Scategory'] == SKILL_CAT_CAPTAIN }
+        @all_captain_skills_by_name = captain_skills.index_by { |x| x['Name'] }
         @all_skills_by_tag_id = skills_with_tag_id.index_by { |x| x['TagID'] }
 
         skills_with_same_wikiname = all_skills.group_by { |x| x['WikiName'] }.select { |_, v| v.size > 1 }
